@@ -2,7 +2,7 @@ import configPromise from '@payload-config'
 import { draftMode } from 'next/headers'
 import { getPayload } from 'payload'
 import { cache } from 'react'
-import type { Page, Setting } from '@/payload-types'
+import type { Page, Setting } from '@/cms/payload-types'
 
 export type LayoutBlock = NonNullable<Page['layout']>[number]
 export type BlockOf<T extends LayoutBlock['blockType']> = Extract<LayoutBlock, { blockType: T }>

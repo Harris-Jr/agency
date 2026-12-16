@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { loggedIn, publishedOrLoggedIn } from '../access'
 import { slugField } from '../fields/slug'
-import { previewPath } from '../utilities/previewUrl'
+import { previewPath } from '../../shared/previewUrl'
 
 export const Posts: CollectionConfig = {
   slug: 'posts',

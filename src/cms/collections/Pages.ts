@@ -2,7 +2,7 @@ import type { CollectionConfig } from 'payload'
 import { loggedIn, publishedOrLoggedIn } from '../access'
 import { pageBlocks } from '../blocks'
 import { slugField } from '../fields/slug'
-import { previewPath } from '../utilities/previewUrl'
+import { previewPath } from '../../shared/previewUrl'
 
 export const Pages: CollectionConfig = {
   slug: 'pages',

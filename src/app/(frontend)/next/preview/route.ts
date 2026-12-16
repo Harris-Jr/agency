@@ -1,6 +1,6 @@
 import { draftMode } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { getPayloadClient } from '@/lib/data'
+import { getPayloadClient } from '@/frontend/lib/data'
 
 /** Turns on draft viewing for logged-in editors, then opens the page. */
 export async function GET(request: Request) {

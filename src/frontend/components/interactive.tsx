@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { gsap, prefersReducedMotion } from '@/lib/gsap'
+import { gsap, prefersReducedMotion } from '@/frontend/lib/gsap'
 
 const fmt = (n: number, decimals = 0) =>
   n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })

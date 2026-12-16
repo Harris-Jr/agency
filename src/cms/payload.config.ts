@@ -13,7 +13,7 @@ import { Faqs, Inquiries, Projects, Services, Templates, Testimonials } from './
 import { Settings } from './globals/Settings'
 import { migrations } from './migrations'
 import { seed } from './seed'
-import { serverURL } from './utilities/previewUrl'
+import { serverURL } from '../shared/previewUrl'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -22,12 +22,13 @@ export default buildConfig({
   serverURL,
   admin: {
     user: Users.slug,
-    importMap: { baseDir: path.resolve(dirname) },
+    // Admin component paths below are relative to src/
+    importMap: { baseDir: path.resolve(dirname, '..') },
     meta: { titleSuffix: ' · Site admin' },
     components: {
       // WordPress-style shortcuts: "Visit site" in the sidebar and a welcome panel on the dashboard.
-      afterNavLinks: ['/components/admin/VisitSite#VisitSite'],
-      beforeDashboard: ['/components/admin/Welcome#Welcome'],
+      afterNavLinks: ['/cms/admin/VisitSite#VisitSite'],
+      beforeDashboard: ['/cms/admin/Welcome#Welcome'],
     },
     livePreview: {
       breakpoints: [
@@ -58,6 +59,7 @@ export default buildConfig({
     // The schema comes from src/migrations in dev and production alike.
     // After changing collections or blocks: `npm run migrate:create <name>`, then `npm run migrate`.
     push: false,
+    migrationDir: path.resolve(dirname, 'migrations'),
     prodMigrations: migrations,
   }),
   sharp,

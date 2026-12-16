@@ -2,7 +2,7 @@
 import Lenis from 'lenis'
 import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect } from 'react'
-import { gsap, ScrollTrigger, prefersReducedMotion } from '@/lib/gsap'
+import { gsap, ScrollTrigger, prefersReducedMotion } from '@/frontend/lib/gsap'
 
 /*
  * One place for all page motion.

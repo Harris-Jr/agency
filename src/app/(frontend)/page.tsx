@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { RenderBlocks } from '@/components/blocks'
-import { getPageBySlug } from '@/lib/data'
+import { RenderBlocks } from '@/frontend/components/blocks'
+import { getPageBySlug } from '@/frontend/lib/data'
 
 // The front page is the CMS page with the slug "home".
 export async function generateMetadata(): Promise<Metadata> {

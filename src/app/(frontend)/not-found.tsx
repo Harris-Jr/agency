@@ -1,5 +1,5 @@
-import { ButtonLink, Heading, Section } from '@/components/ui'
-import { getSettings } from '@/lib/data'
+import { ButtonLink, Heading, Section } from '@/frontend/components/ui'
+import { getSettings } from '@/frontend/lib/data'
 
 export default async function NotFound() {
   const s = await getSettings()

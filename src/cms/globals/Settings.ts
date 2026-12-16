@@ -1,6 +1,6 @@
 import type { Field, GlobalConfig } from 'payload'
 import { anyone, loggedIn } from '../access'
-import { PRESETS, isHex } from '../lib/palette'
+import { PRESETS, isHex } from '../../shared/palette'
 
 const text = (name: string, defaultValue: string, label?: string): Field => ({
   name,

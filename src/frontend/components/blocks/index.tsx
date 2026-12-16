@@ -6,7 +6,7 @@ import {
   getSettings,
   type BlockOf,
   type LayoutBlock,
-} from '@/lib/data'
+} from '@/frontend/lib/data'
 import { ContactForm, type ContactLabels } from '../ContactForm'
 import { HeroCanvas } from '../HeroCanvas'
 import {

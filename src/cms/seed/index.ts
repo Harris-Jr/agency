@@ -93,7 +93,7 @@ const services = [
     title: 'Data Protection & Security',
     eyebrow: 'Compliance',
     summary:
-      'Systems built around data-protection laws such as GDPR and Zambia\'s Data Protection Act: secure hosting, backups, access controls and help with registration.',
+      "Systems built around data-protection laws such as GDPR and Zambia's Data Protection Act: secure hosting, backups, access controls and help with registration.",
     tags: ['Privacy laws', 'Backups', 'Access control', 'Hosting'],
     icon: 'shield',
     order: 7,
@@ -464,8 +464,7 @@ const pages = [
         eyebrow: 'The template store',
         title: 'Websites for every',
         accent: 'kind of business.',
-        intro:
-          'Choose a ready-made website, add your details and go live within days.',
+        intro: 'Choose a ready-made website, add your details and go live within days.',
       },
       { blockType: 'templatesStore', theme: 'light' },
       ctaBlock,
@@ -594,8 +593,7 @@ const pages = [
     slug: 'blog',
     meta: {
       title: 'Blog',
-      description:
-        'Guides on tax compliance, payments, automation and growing a business online.',
+      description: 'Guides on tax compliance, payments, automation and growing a business online.',
     },
     layout: [
       {
@@ -604,8 +602,7 @@ const pages = [
         eyebrow: 'Blog',
         title: 'Notes on building',
         accent: "what's next.",
-        intro:
-          'Guides on tax compliance, payments, automation and growing a business online.',
+        intro: 'Guides on tax compliance, payments, automation and growing a business online.',
       },
       {
         blockType: 'postsList',

@@ -27,7 +27,7 @@
         "./src/*"
       ],
       "@payload-config": [
-        "./src/payload.config.ts"
+        "./src/cms/payload.config.ts"
       ]
     },
     "target": "ES2022"

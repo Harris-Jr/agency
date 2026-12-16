@@ -1,5 +1,5 @@
 'use server'
-import { getPayloadClient } from '@/lib/data'
+import { getPayloadClient } from '@/frontend/lib/data'
 
 /** The form shows the matching message from the CMS for each error code. */
 export type InquiryState = { ok: boolean; error?: 'missing' | 'email' | 'generic' }

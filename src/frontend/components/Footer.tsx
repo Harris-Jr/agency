@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { getServices, getSettings } from '@/lib/data'
+import { getServices, getSettings } from '@/frontend/lib/data'
 import { ButtonLink, DisplayLines, fill } from './ui'
 
 export async function Footer() {

@@ -2,8 +2,8 @@ import { RichText } from '@payloadcms/richtext-lexical/react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { DisplayLines, Section } from '@/components/ui'
-import { getPostBySlug, getSettings } from '@/lib/data'
+import { DisplayLines, Section } from '@/frontend/components/ui'
+import { getPostBySlug, getSettings } from '@/frontend/lib/data'
 
 type Props = { params: Promise<{ slug: string }> }
 

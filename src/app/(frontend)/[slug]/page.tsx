@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
-import { RenderBlocks } from '@/components/blocks'
-import { getPageBySlug } from '@/lib/data'
+import { RenderBlocks } from '@/frontend/components/blocks'
+import { getPageBySlug } from '@/frontend/lib/data'
 
 type Props = { params: Promise<{ slug: string }> }
 
