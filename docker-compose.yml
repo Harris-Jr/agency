@@ -1,0 +1,19 @@
+# Optional: run Postgres in Docker instead of installing it.
+#   docker compose up -d
+# Then use this in .env:
+#   DATABASE_URI=postgres://agency:agency@localhost:5432/agency_site
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: agency
+      POSTGRES_PASSWORD: agency
+      POSTGRES_DB: agency_site
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
