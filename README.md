@@ -1,206 +1,623 @@
-## **School Management System**
+# Mosi Digital
+### Agency Website & Content Management Platform
 
-A Laravel 8 web application for managing schools and colleges — student
-records, classes, exams, grades, attendance, payments, timetables, and more.
+A production-ready, full-stack website for a digital agency offering websites, custom software & SaaS, POS systems, ERP, AI & WhatsApp automation, payments and data protection, with a WordPress-style admin panel for editing every word, image and colour on the site.
 
-### Project Structure
+**Website:** _not deployed yet_ (local: http://localhost:3000)
+**Admin Panel:** _not deployed yet_ (local: http://localhost:3001/admin)
+**GitHub:** https://github.com/Harris-Jr/agency
 
-This project splits Laravel's usual single-root layout into two top-level
-folders:
+> "Mosi Digital" is a placeholder brand name. The name, tagline, logo, menu, contact details and colours are all set in the admin panel (**Site settings**), so rebranding needs no code changes.
+
+---
+
+## Overview
+
+The platform is split into two applications that run side by side:
+
+- **Frontend**: the public website. Premium, animated, fast, and fully driven by content from the CMS. It contains no hard-coded copy and has no direct database access.
+- **Backend**: the CMS. Editors log in, build pages from ready-made sections (blocks), preview unpublished changes on the real site, and publish. It also stores contact-form enquiries and exposes the REST API the website reads from.
+
+Both apps live in one repository (npm workspaces) and share one `.env` file. One command, `npm run dev`, starts both.
 
 ```
-.
-├── backend/            Laravel application (framework, business logic — never web-served directly)
-│   ├── app/             Controllers, models, repositories, notifications, middleware
-│   ├── bootstrap/        App bootstrap — redirects public/resources/lang paths into ../frontend (see below)
-│   ├── config/           Framework configuration
-│   ├── database/         Migrations, factories, seeders
-│   ├── routes/           web.php, api.php, console.php, channels.php
-│   ├── storage/          Logs, cache, framework files, user-uploaded files (via the `public` disk)
-│   ├── tests/
-│   ├── artisan
-│   ├── composer.json / composer.lock
-│   └── .env.example      Copy to backend/.env
-│
-├── frontend/            Everything web-facing: views, client assets, and the actual webroot
-│   ├── public/           **Your webserver's document root points here** — index.php, compiled/hand-placed CSS & JS, images
-│   ├── resources/
-│   │   ├── views/         Blade templates
-│   │   ├── sass/          Source SCSS compiled by Laravel Mix → public/css
-│   │   ├── js/             Source JS compiled by Laravel Mix → public/js
-│   │   └── lang/           Localization strings
-│   ├── package.json
-│   └── webpack.mix.js
-│
-├── server.php            PHP built-in server entry point (project-root fallback; see Local Development below)
-├── LICENSE
-├── SECURITY.md
-└── README.md
+agency/
+├── package.json      npm run dev starts both apps
+├── .env              one settings file for both apps (copy .env.example)
+├── frontend/         the public website             → http://localhost:3000
+├── backend/          admin panel, API and database  → http://localhost:3001/admin
+└── shared/           code both apps use (colour palettes, content types)
 ```
 
-**Why split this way:** `backend/` never needs to be reachable by a browser —
-only `frontend/public/` does. Pointing your webserver's document root at
-`frontend/public` instead of the project root means `app/`, `config/`,
-`.env`, `database/`, and `storage/` are never network-exposed, without
-needing `.htaccess`/vhost rules to block them. This is a common pattern for
-shared hosting and stricter production setups; Laravel supports it natively
-via container path bindings (see `backend/bootstrap/app.php` — it rebinds
-`path.public`, `path.resources`, and `path.lang` to their `frontend/`
-locations; everything else in the framework — `asset()`, view resolution,
-`storage:link`, mail views — follows automatically from those three
-bindings, no other code changes needed).
+---
 
-**Working with Blade/CSS/JS day to day:** all of that still lives under
-`frontend/resources` and `frontend/public/assets` exactly like a normal
-Laravel project — the split only affects *where the folders sit*, not how
-you write views, controllers, or run artisan commands. Artisan commands run
-from inside `backend/` (that's where `artisan` lives); `npm`/`composer`
-frontend tooling runs from inside `frontend/`.
+## Role Structure
 
-### Requirements
+| Role | Login | Access |
+|------|-------|--------|
+| `admin` | `/admin` | Everything: all content, site settings, enquiries, and managing user accounts and roles |
+| `editor` | `/admin` | All content (pages, posts, services, projects, templates, FAQs, testimonials, media, settings, enquiries). Can edit only their own user account |
+| Visitor | — | Public website: reads published content only and can send the contact form |
 
-Check the [Laravel 8 requirements](https://laravel.com/docs/8.x/deployment#server-requirements) before installing.
+- The **first account** created on a fresh install is always made an `admin`, whatever role is picked.
+- Only admins can create users, delete users or change anyone's role.
 
-### Installation
+---
+
+## Features
+
+### For Visitors (Public Website)
+- **Animated home page**: WebGL mist hero ("the smoke that thunders") that reacts to the cursor, line-by-line headline reveals, words lighting up as you scroll, parallax and zoom-in sections
+- **Interactive hero background**: moving the cursor pushes the smoke along its path, curls it into eddies and briefly lights it. It settles after about a second
+- **Smooth scrolling**: Lenis smooth scroll with GSAP ScrollTrigger animations
+- **Services page**: all services with tags, pulled from the Services collection
+- **Templates store**: website templates with category, price and an optional live-preview link
+- **Work / case studies**: projects grid with client, category, year and highlights, plus a "Concept" badge for demo projects
+- **Testimonials carousel**: client quotes, ordered by the admin
+- **FAQ**: accordion of common questions
+- **Blog**: posts list and post pages with categories, cover images and rich text
+- **Contact form**: name, email, phone, company, project type and budget. Choices and wording are editable in Settings, with validation and friendly error messages
+- **WhatsApp, email and phone links**: in the footer and contact section
+- **SEO**: per-page meta title and description, Open Graph tags and a share image
+- **Accessibility**: skip link, reduced-motion support (animations become static or fades), semantic headings and keyboard-friendly navigation
+- **Custom 404 page**: wording editable in Settings
+
+### For Editors (Admin Panel)
+- **Welcome dashboard**: greeting plus a "Visit site" link
+- **Page builder**: build any page from 16 section blocks, then reorder, duplicate or remove sections by drag and drop
+- **Drafts & autosave**: changes autosave as a draft every 0.8 seconds, and visitors see nothing until you press **Publish changes**
+- **Version history**: the last 30 versions of every page and post, with one-click restore
+- **Live Preview**: the real website updates beside the editor while you type
+- **Preview button**: opens the unpublished draft on the real website in a new tab
+- **Blog posts**: title, date, category, excerpt, cover image and rich-text body
+- **Collections for reusable content**: Services, Projects, Templates, FAQs and Testimonials, each with a manual sort order
+- **Media library**: image uploads with required alt text, auto-resized to `card` (800px) and `wide` (1600px)
+- **Enquiries inbox**: contact-form messages with a status pipeline: New → Contacted → Won → Closed
+- **Site settings** (tabbed): Brand, Menu, Contact, Colours, Contact form, Footer, Blog, Page not found, Preview
+- **Colour palette switcher**: Forest & lime (default), Original (navy, lavender & violet), or Custom (every colour set by hex code). Picking a preset at any time reverts custom colours
+
+### For Admins
+- Everything editors can do, plus:
+- **User management**: create and delete users, assign `admin` / `editor` roles
+
+---
+
+## Tech Stack
+
+### Frontend (`frontend/`)
+| Technology | Purpose |
+|-----------|---------|
+| Next.js 16 (App Router, Turbopack) | Framework, server rendering, routing |
+| React 19 | UI |
+| GSAP 3 + ScrollTrigger | Scroll and reveal animations |
+| Lenis | Smooth scrolling |
+| WebGL (hand-written shader) | Interactive mist hero background |
+| @payloadcms/live-preview-react | Refreshes the page while editing in Live Preview |
+| Inter Variable + Instrument Serif (Fontsource) | Self-hosted fonts |
+
+### Backend (`backend/`)
+| Technology | Purpose |
+|-----------|---------|
+| Payload CMS 3 | Admin panel, content model, REST & GraphQL API, auth, drafts, versions |
+| Next.js 16 | Hosts the Payload admin and API |
+| PostgreSQL 16 (`@payloadcms/db-postgres`) | Database |
+| Lexical rich text (`@payloadcms/richtext-lexical`) | Blog and free-text editor |
+| sharp | Image resizing for uploads |
+
+### Shared (`shared/`)
+| File | Purpose |
+|------|---------|
+| `palette.ts` | Palette presets and the CSS-variable generator both apps use |
+| `payload-types.ts` | TypeScript types generated from the CMS schema (`npm run generate:types`) |
+
+### Tooling
+| Tool | Purpose |
+|------|---------|
+| npm workspaces | One install and one lock file for all three folders |
+| concurrently | Runs backend and frontend together with labelled, colour-coded output |
+| TypeScript 5.9, ESLint 9, Prettier 3 | Type checking, linting, formatting |
+| dotenv | Both apps read the single root `.env` |
+| Docker Compose (optional) | Runs PostgreSQL 16 without installing it |
+
+---
+
+## Content Model
+
+Payload creates and migrates the database tables from these definitions (`backend/src/collections`, `backend/src/globals`). Every collection also has `id`, `createdAt` and `updatedAt`.
+
+### pages
+| Field | Type | Description |
+|-------|------|-------------|
+| title | text | Page name (also used in the admin list) |
+| slug | text | URL path, e.g. `about` → `/about`. `home` is the home page |
+| layout | blocks | The page's sections, in order (see [Page Blocks](#page-blocks)) |
+| meta.title | text | SEO title (falls back to the page title) |
+| meta.description | textarea | SEO description |
+| _status | draft / published | Managed by Payload drafts |
+
+### posts
+| Field | Type | Description |
+|-------|------|-------------|
+| title | text | Post title |
+| slug | text | URL, e.g. `/blog/zra-smart-invoice-for-your-shop` |
+| publishedDate | date | Shown on the post and used for ordering |
+| category | select | News / Guides / Tax & compliance / AI & automation / Case notes |
+| excerpt | textarea | Summary on the blog list |
+| cover | upload → media | Cover image |
+| content | rich text | Body (headings, lists, links, quotes, images) |
+| _status | draft / published | Managed by Payload drafts |
+
+### services
+| Field | Type | Description |
+|-------|------|-------------|
+| title | text | e.g. Web Development, Custom Software & SaaS, POS Systems |
+| eyebrow | text | Small label above the title |
+| summary | textarea | Description |
+| tags | array of text | e.g. E-commerce, Web apps |
+| style | select | Card colour: Lilac / Sky / Sage / Peach / Midnight / Sand |
+| order | number | Sort order (lowest first) |
+
+### projects
+| Field | Type | Description |
+|-------|------|-------------|
+| title | text | Project name |
+| client / category / year | text | Shown on the card |
+| summary | textarea | Short description |
+| highlights | array of text | Key results |
+| image | upload → media | Project image |
+| link | text | Optional external link |
+| isConcept | checkbox | Shows a "Concept" badge for demo work |
+| style / order | select / number | Card colour and sort order |
+
+### templates
+| Field | Type | Description |
+|-------|------|-------------|
+| name | text | Template name |
+| category | text | e.g. Restaurant, Lodge, Retail |
+| price | number | Price shown on the card |
+| description | textarea | Short description |
+| coverTitle | text | Big text on the card cover |
+| previewUrl | text | Optional live-demo link |
+| style / order | select / number | Card colour and sort order |
+
+### faqs
+| Field | Type | Description |
+|-------|------|-------------|
+| question | text | Question |
+| answer | textarea | Answer |
+| order | number | Sort order |
+
+### testimonials
+| Field | Type | Description |
+|-------|------|-------------|
+| quote | textarea | What the client said |
+| name / role / company | text | Who said it |
+| order | number | Sort order |
+
+> The starter testimonials are **samples**. Replace them with real client quotes before going live.
+
+### inquiries
+| Field | Type | Description |
+|-------|------|-------------|
+| status | select | New / Contacted / Won / Closed |
+| name / email | text / email | Required |
+| phone / company | text | Optional |
+| projectType / budget | text | Chosen from the options in Settings → Contact form |
+| message | textarea | Required |
+
+### media
+| Field | Type | Description |
+|-------|------|-------------|
+| alt | text | Required alt text (accessibility and SEO) |
+| file | upload | Stored in `backend/media/`, with `card` (800px) and `wide` (1600px) sizes |
+
+### users
+| Field | Type | Description |
+|-------|------|-------------|
+| email / password | auth | Login |
+| name | text | Display name |
+| role | select | `admin` / `editor` (only admins can change roles) |
+
+### settings (global)
+| Tab | Fields |
+|-----|--------|
+| Brand | siteName, tagline, logo, shareImage |
+| Menu | menu links (label + href), menu button label and link, skip-link and mobile-menu labels |
+| Contact | email, phone, WhatsApp, address, social links |
+| Colours | palette (forest / original / custom) and custom hex colours: dark, light and tint backgrounds, feature background, cards on dark/light, text colours, accent |
+| Contact form | project types, budget options, all labels, placeholders, success and error messages |
+| Footer | show/hide headline, footer headline and button, extra links, copyright |
+| Blog | "back to all articles" label, blog address |
+| Page not found | 404 title, text and button |
+| Preview | wording of the bar shown while viewing drafts |
+
+---
+
+## Page Blocks
+
+Pages are assembled from these sections, in any order and as many times as needed:
+
+| Block | What it shows |
+|-------|---------------|
+| Hero | Big animated headline, intro text, two buttons, WebGL mist background |
+| Page header | Title and intro for inner pages |
+| Story text | Paragraph whose words light up as you scroll |
+| Numbers carousel | Big numbers that count up one at a time, with labels and a footnote |
+| Services list | Cards from the Services collection |
+| Dashboard demo | Animated sales/stock/invoice dashboard mock-up |
+| Process steps | Step-by-step "how we work" |
+| Feature cards | Grid of feature cards |
+| Templates store | Cards from the Templates collection |
+| Projects grid | Cards from the Projects collection |
+| Testimonials carousel | Slides from the Testimonials collection |
+| FAQ | Accordion from the FAQs collection |
+| Contact form | Split section: headline + contact details, and the form |
+| Call to action | Headline and button |
+| Blog posts list | Latest posts |
+| Free text | Rich text for anything else |
+
+---
+
+## Access Rules
+
+| Collection | Read | Create | Update / Delete |
+|-----------|------|--------|-----------------|
+| pages, posts | Public sees **published** only. Logged-in users and the website (while previewing) see drafts | Logged in | Logged in |
+| services, projects, templates, faqs, testimonials | Anyone | Logged in | Logged in |
+| media | Anyone | Logged in | Logged in |
+| inquiries | Logged in only | Logged in, or the **website server** (shared secret) | Logged in |
+| users | Logged in | Admin | Admin, or the user themself (role field: admin only) |
+| settings | Anyone | — | Logged in |
+
+The website proves it is the website by sending the header `x-frontend-secret: <FRONTEND_SECRET>` from its server. The secret never reaches the browser.
+
+---
+
+## Key Flows
+
+### Publishing Flow
+1. Editor opens a page in `/admin` and edits a section → autosaved as a **draft** (every 0.8s)
+2. Live Preview beside the editor refreshes on each save
+3. Visitors still see the last published version
+4. Editor presses **Publish changes** → the website shows it on the next request (pages are rendered per request and never cached stale)
+5. Any earlier version can be restored from the **Versions** tab
+
+### Preview Flow
+1. Editor presses **Preview** (or opens Live Preview)
+2. The backend opens `FRONTEND_URL/next/preview?path=/about&secret=FRONTEND_SECRET`
+3. The website checks the secret. A wrong or missing secret gets **403**
+4. If correct, it switches on Next.js **draft mode** for that browser only, then redirects to the page
+5. In draft mode the website asks the API for `draft=true` content, sending the shared secret
+6. `/next/exit-preview` switches draft mode off and returns home
+
+### Contact Form Flow
+1. Visitor fills in the form → validated in the browser and again on the server (required fields, email format, length limits)
+2. A Next.js **server action** sends it to `POST /api/inquiries` on the backend with the shared secret
+3. The backend saves it with status **New**. A request without the secret gets **403**, so bots can't post to the API directly
+4. Visitor sees the success message from Settings → Contact form
+5. Editors see it under **Inquiries** and move it through Contacted → Won → Closed
+
+### First Run Flow
+1. `npm run dev` → backend runs `payload migrate` (creates all tables)
+2. Backend starts → if there are **no pages**, it seeds the starter content: settings, 7 services, projects, templates, FAQs, sample testimonials, 8 pages (home, services, templates, work, about, faq, blog, contact) and a sample blog post
+3. Open `/admin` → create the first account (automatically `admin`)
+4. Seeding never runs again once pages exist. Set `SKIP_SEED=true` to turn it off completely
+
+### Colour Palette Flow
+1. Settings → Colours → pick **Forest & lime**, **Original** or **Custom**
+2. On every request the website turns the palette into CSS variables (`shared/palette.ts`) in the page `<head>`
+3. The whole site, including the WebGL hero, reads those variables, so one change recolours everything
+4. Invalid hex codes fall back to the preset's colour, so a typo can't break the site
+
+---
+
+## Key Technical Notes
+
+- **Frontend never touches the database.** All content comes over the backend REST API (`frontend/src/lib/data.ts`), so the two apps can be hosted separately
+- **One `.env` for both apps.** Each app loads it through `src/env.ts` (dotenv, path `../../.env`). It is imported first in `payload.config.ts` and `lib/data.ts`
+- **Migrations, not schema push.** `push: false`. Schema changes must go through `npm run migrate:create`, and migrations run automatically on `npm run dev` and in production (`prodMigrations`)
+- **`migrate:create` is interactive.** It asks questions in the terminal, so run it yourself, not in a CI script
+- **Workspaces hoist `node_modules` to the root.** Both `next.config.ts` files set `turbopack.root` to the repo root, or Next.js can't find its own package
+- **`transpilePackages: ['@agency/shared']`.** The shared package is raw TypeScript and both apps compile it
+- **`agentRules: false`.** Stops Next.js 16 from generating an `AGENTS.md` file in each app
+- **Images come from the backend.** Upload URLs are relative (`/api/media/file/...`), and the website prefixes `CMS_URL` via `mediaURL()`
+- **Rich text is rendered by our own component** (`frontend/src/components/RichText.tsx`), so the website doesn't need the Payload editor packages
+- **Hero shader runs at reduced resolution** (55% desktop, 45% mobile). It pauses when off-screen or the tab is hidden, and shows a single still frame when reduced motion is on
+- **Cursor trail** keeps the last 16 pointer positions as shader uniforms. Each one pushes and swirls the mist, then fades over 1.1s
+- **Draft content is never cached.** All CMS requests use `cache: 'no-store'`
+- **Postgres on WSL doesn't auto-start.** Run `sudo service postgresql start` after every reboot
+
+---
+
+## Setup (Step by Step)
+
+### Step 1 — Check What You Already Have
+
+Check before installing anything:
 
 ```bash
-cd backend
-composer install
+node -v          # needs v22 or newer
+npm -v
+psql --version   # PostgreSQL 14 or newer (or use Docker, Step 2b)
+git --version
+```
+
+Only if Node is missing or older than 22 (via nvm):
+
+```bash
+command -v nvm || curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+# open a new terminal, then:
+nvm install 22 && nvm use 22
+```
+
+Only if PostgreSQL is missing (Ubuntu / WSL):
+
+```bash
+sudo apt update && sudo apt install -y postgresql
+```
+
+### Step 2 — Database
+
+**2a. Local PostgreSQL** (WSL does not start it automatically):
+
+```bash
+sudo service postgresql start
+sudo -u postgres psql -c "CREATE USER agency WITH PASSWORD 'choose-a-password';"
+sudo -u postgres psql -c "CREATE DATABASE agency_site OWNER agency;"
+```
+
+**2b. Or Docker** (user and password both `agency`):
+
+```bash
+docker compose up -d
+```
+
+### Step 3 — Environment File
+
+```bash
 cp .env.example .env
-php artisan key:generate
-php artisan migrate
-php artisan db:seed
-php artisan storage:link      # creates frontend/public/storage automatically
+openssl rand -hex 32   # run twice: one value for PAYLOAD_SECRET, one for FRONTEND_SECRET
+nano .env
 ```
 
-Point your webserver's document root at `frontend/public/`. For local
-development, either:
+Never commit `.env` (it is git-ignored) and never paste its values into chats or issues.
 
-- `cd backend && php artisan serve` (Laravel resolves `frontend/public`
-  itself via the path bindings — no extra flags needed), or
-- run the PHP built-in server from the project root against `server.php`:
-  `php -S localhost:8000 server.php`
+### Step 4 — Install
 
-If you also want to build/watch the Sass/JS sources in `frontend/resources`:
+One install at the root covers `frontend/`, `backend/` and `shared/`:
 
 ```bash
-cd frontend
 npm install
-npm run dev       # or: npm run watch
 ```
 
-### Design System
+### Step 5 — Run
 
-The frontend uses a fixed palette and typography, defined in
-`frontend/public/assets/css/theme.css` (loaded after the base Limitless
-theme so it can override it) — change values there, not per-page:
-
-| Token | Value | Usage |
-| --- | --- | --- |
-| Primary Yellow | `#FCDC73` | CTAs, highlights, active nav state |
-| Accent Red | `#E76268` | Alerts, delete actions, warnings |
-| Dark Navy | `#193948` | Text, headers, navigation, primary buttons |
-| Teal/Cyan | `#4FADC0` | Secondary buttons, links, info states |
-| Background | `#F5F0E1` | Page background |
-| White | `#FFFFFF` | Card/input backgrounds |
-
-- **Font:** [Paytone One](https://fonts.google.com/specimen/Paytone+One)
-  for headings, buttons, and brand elements; body copy stays on Roboto for
-  readability.
-- **Radii:** 16px cards, 24px containers/modals, 8px buttons.
-- **Shadow:** `0 4px 20px rgba(25, 57, 72, 0.08)` on cards.
-- **Collapsible sidebar:** built into the underlying Limitless admin theme
-  (the toggle in the top nav bar) — the design system re-skins it (white
-  surface, navy text/icons, yellow active state) rather than replacing it.
-
-### Email & Queue Setup
-
-Queued mail (invitation emails, absence alerts — see below) sits in the
-`jobs` table until something processes it. `.env.example` defaults
-`QUEUE_CONNECTION` to `database`, backed by the included `jobs`/`failed_jobs`
-migrations (already covered by `php artisan migrate` above).
-
-In production you need a worker process running continuously:
-
-```
-php artisan queue:work --tries=3
+```bash
+npm run dev
 ```
 
-Run this under a process supervisor (e.g. Supervisor, systemd) so it restarts
-on crash and after deploys — a `queue:work` process doesn't pick up code
-changes until restarted, so redeploy scripts should include a
-`php artisan queue:restart`. Failed sends (after retries are exhausted) land
-in `failed_jobs` and can be inspected with `php artisan queue:failed` and
-retried with `php artisan queue:retry`.
+You'll see `[backend]` and `[frontend]` logs side by side. The backend migrates and seeds the database on the first run.
 
-If you'd rather not run a worker process at all, set `QUEUE_CONNECTION=sync`
-in `.env` instead — queued mail will then send inline during the request.
+### Step 6 — Create the First Admin
 
-### Default Accounts (after seeding)
+Open http://localhost:3001/admin and create your account. It is automatically an `admin`.
 
-| Account Type | Username | Email | Password |
-| --- | --- | --- | --- |
-| Super Admin | superadmin | superadmin@myschool.com | cj |
-| Admin | admin | admin@admin.com | cj |
-| Principal | principal | principal@principal.com | cj |
-| HOD | hod | hod@hod.com | cj |
-| Teacher | teacher | teacher@teacher.com | cj |
-| Parent | parent | parent@parent.com | cj |
-| Accountant | accountant | accountant@accountant.com | cj |
-| Librarian | librarian | librarian@librarian.com | cj |
-| Student | student | student@student.com | cj |
+### Step 7 — Make It Yours
 
-**Change these passwords before deploying anywhere reachable by the public.**
+- **Settings → Brand**: name, tagline, logo, share image
+- **Settings → Contact**: email, phone, WhatsApp, address, socials
+- **Settings → Colours**: palette
+- **Testimonials**: replace the samples with real quotes
+- **Projects**: replace concept projects with real work
+- **Pages**: edit any wording, then Publish
 
-### User Roles & Permissions
+---
 
-Access control runs on a permission table (`permissions` + `role_permissions`,
-seeded by `PermissionsTableSeeder`), not just role-name checks — see
-`docs/AUDIT.md` for the full rationale and permission list. In short:
+## Environment Variables Checklist
 
-- **Super Admin** — full access, including deleting records, creating any account type, issuing invitations, and system settings
-- **Admin** — manage classes/sections/subjects, exams, grades, students, users, invitations, departments, announcements, library, fees, and attendance
-- **Principal** — read-only oversight across students, staff, classes, attendance, exams, marks, fees, departments, plus announcements
-- **HOD** — oversight of their assigned department's teachers/subjects/marks/attendance (view-only; no separate mark-approval workflow yet — see "Known Work-in-Progress Areas")
-- **Accountant** — manage payments/fees, print payment receipts, generate/manage pins, view the outstanding-fees report
-- **Librarian** — manage the book catalogue, approve/issue/return book requests, view overdue books and library reports
-- **Teacher** — manage own class/subject exam records, mark and report attendance for assigned section(s) ("Class Teacher" = a teacher assigned as a section's `teacher_id` — not a separate account type), timetable if class teacher, "My Classes & Students", and own profile
-- **Student** — view marks, own attendance history, class timetable, own fee balance/receipts ("My Fees"), library catalogue (browse + request), announcements/events, and manage own profile
-- **Parent** — view each child's marksheets, attendance history, timetable, fee balance/receipts, announcements/events, and manage own profile
+All in the root `.env` (see `.env.example`):
 
-### Features Added in This Fork
+### Backend
+- [ ] `DATABASE_URI`: PostgreSQL connection string, e.g. `postgres://agency:password@localhost:5432/agency_site`
+- [ ] `PAYLOAD_SECRET`: long random string (`openssl rand -hex 32`), used to sign logins
 
-- **Invite-only registration** — replaces open self-registration; admins issue single-use, expiring invite links (optionally pre-linked to a specific child for parent invites)
-- **Attendance tracking** — teachers mark present/absent/late/excused per section per day, with a 24-hour edit lock, class-wide reports, and student/parent self-view history
-- **In-app + email notifications** — a shared notification system (Laravel's database + mail channels); currently wired to send parents an absence alert the moment a student's consecutive-absence streak hits 3 days
-- **Permission system** — a lightweight in-house permission table (`permissions` + `role_permissions`) enforced server-side via route + controller middleware, replacing reliance on the old `teamSA`/`teamSAT`/`teamAccount` role-group helpers as the *only* gate; those helpers are fully superseded now except one legitimate non-authorization use, see `docs/AUDIT.md`
-- **Principal & HOD roles** — Principal has school-wide oversight (enrollment, staff, attendance, finance, academic average); HOD gets a real department view (teachers, subjects, per-subject academic performance, per-section attendance overview), not just a name list. A `departments` table links teachers/subjects to a department.
-- **Ownership-scoped teacher access** — a teacher with the role-wide "enter marks" or "mark attendance" permission can still only do so for subjects/sections they're actually assigned to (`subjects.teacher_id` / `sections.teacher_id`) — verified by an automated ownership test suite, not just assumed
-- **"My Classes & Students"** — a teacher's own dashboard of assigned sections, subjects, and students, distinct from the staff-wide student directory
-- **Library module** — book catalogue, browsing, requests, approve/issue/return workflow, overdue tracking, and a librarian reports page (previously existed only as unused stub controllers with a namespace bug)
-- **Announcements & Events modules** — DB-backed, per-role audience targeting, replacing the admin template's hardcoded 2014 demo calendar events that were showing on every dashboard
-- **Self-service "My Fees"** — students/parents can see their own (or their children's) fee balances and receipts, built on top of the existing Payment/PaymentRecord/Receipt system, strictly scoped to their own records
-- **Outstanding Fees report** — a real, cross-class report for Accountant/Admin/Principal with an actual aggregated total, not a placeholder
-- **Reports hub** — a single page linking every report that actually exists (attendance, marks tabulation, timetables, finance, library), gated per-card by the same permission its target already requires; explicitly says so where something (a consolidated report card) doesn't exist yet, rather than linking to nothing
-- **Admin vs Super Admin, actually different** — Admin has full day-to-day operational access; system Settings is view-only for Admin and edit-only for Super Admin (both the route and the form itself enforce this, not just the sidebar)
-- **Role-specific dashboards** — real, role-scoped metrics (enrollment, attendance rate, today's collections, book availability, department academic performance, etc.) instead of one generic dashboard for every staff role; a metric that can't be computed yet is omitted rather than faked
-- **Design system** — see above
+### Both apps
+- [ ] `CMS_URL`: where the backend runs (`http://localhost:3001` locally)
+- [ ] `FRONTEND_URL`: where the website runs (`http://localhost:3000` locally)
+- [ ] `FRONTEND_SECRET`: long random string shared by both apps (previews and contact form)
 
-### Known Work-in-Progress Areas
+### Optional
+- [ ] `SKIP_SEED=true`: never seed starter content
 
-- Admin dashboard analytics/charts
-- A live in-app UI for editing roles/permissions — currently managed via `PermissionsTableSeeder` (edit + re-run), see `docs/PERMISSIONS.md`
-- Online payment gateway integration
-- CSV bulk enrollment import
-- Grade weighting and HOD mark-moderation/approval workflow (HOD has real, read-only academic/attendance oversight, but no approval action)
-- Timetable conflict detection
-- RSVP tracking on Events (Events themselves are implemented — date/time/location/audience, DB-backed)
-- Receptionist/Front-Office, School Nurse, and Transport Coordinator roles (no code or data model yet)
-- Consolidated report-card PDF (combining marks, attendance, and teacher remarks in one document) — the Reports hub links to the closest existing thing (marks tabulation) and says so
-- Laravel 8 → current LTS upgrade (Laravel 8 is past its security-support window; deliberately not bundled into this pass — see `docs/AUDIT.md` for the upgrade plan)
+---
 
-See `docs/AUDIT.md` for the full audit, what was fixed, what was deferred, and why.
+## Commands
 
-### License
+Run from the repo root:
 
-MIT — see [LICENSE](LICENSE). This project is a fork; the original license notice is preserved as required.
+| Command | What it does |
+|---------|--------------|
+| `npm run dev` | Starts backend (3001) and frontend (3000) together |
+| `npm run build` | Production build of both apps |
+| `npm start` | Runs both production builds |
+| `npm run migrate` | Applies pending database migrations |
+| `npm run migrate:create -- name` | Creates a migration after a schema change |
+| `npm run generate:types` | Regenerates `shared/payload-types.ts` |
+| `npm run lint` | ESLint on both apps |
+| `npm run typecheck` | TypeScript check on both apps |
+
+One app only: `npm run dev -w backend` or `npm run dev -w frontend`.
+
+---
+
+## Changing the Data Model
+
+1. Edit a collection, global or block in `backend/src/`
+2. If you added a block, also add its component in `frontend/src/components/blocks/index.tsx`
+3. Create a migration: `npm run migrate:create -- describe-the-change`
+4. Regenerate types: `npm run generate:types`
+5. If you added admin components: `npm run generate:importmap -w backend`
+6. Check: `npm run typecheck && npm run lint`
+7. Commit the migration file **together with** the code change
+
+---
+
+## Deployment
+
+The two apps deploy separately and talk over HTTPS.
+
+| App | Suggested host | Build | Start |
+|-----|----------------|-------|-------|
+| backend | Railway, Render, Fly.io or a VPS (needs a persistent disk for uploads) | `npm run build -w backend` | `npm start -w backend` |
+| frontend | Vercel, Netlify, Railway or the same VPS | `npm run build -w frontend` | `npm start -w frontend` |
+| database | Managed PostgreSQL (Neon, Supabase, Railway) or the VPS | — | — |
+
+Production environment variables:
+
+| Variable | Backend | Frontend |
+|----------|---------|----------|
+| `DATABASE_URI` | ✓ | — |
+| `PAYLOAD_SECRET` | ✓ | — |
+| `CMS_URL` | `https://cms.yourdomain.com` | same |
+| `FRONTEND_URL` | `https://yourdomain.com` | same |
+| `FRONTEND_SECRET` | ✓ | same value |
+
+Notes:
+- Migrations run automatically when the backend starts in production.
+- Uploads are stored in `backend/media/`. On hosts without a persistent disk, add a Payload storage adapter (S3, Cloudflare R2, Vercel Blob).
+- Set `SKIP_SEED=true` in production once real content exists.
+- CORS and CSRF on the backend allow only `FRONTEND_URL`.
+
+---
+
+## Accounts & Handover
+
+Services this project depends on, and how to hand each one over:
+
+| Service | Used for | How to transfer |
+|---------|----------|-----------------|
+| GitHub | Source code | Repo Settings → Transfer repository, or add collaborators |
+| Database host | All content and enquiries | Transfer the project, or `pg_dump` → `pg_restore` into the new owner's database |
+| Backend host | Admin panel and API | Transfer the project, or redeploy with the new owner's account |
+| Frontend host | Public website | Transfer the project, or redeploy |
+| Domain / DNS | Website and CMS addresses | Registrar transfer, or update DNS records |
+
+After any transfer:
+1. Generate **new** `PAYLOAD_SECRET` and `FRONTEND_SECRET` values (everyone will need to log in again)
+2. Reset the database password and update `DATABASE_URI`
+3. Remove old admin accounts in `/admin` → Users
+
+Backing up the database:
+
+```bash
+pg_dump "$DATABASE_URI" -Fc -f backup.dump            # save
+pg_restore -d "$NEW_DATABASE_URI" --no-owner backup.dump   # restore
+```
+
+Back up `backend/media/` alongside the database dump.
+
+---
+
+## Project Structure
+
+```
+agency/
+├── package.json                 # Workspaces + root scripts (dev, build, start, migrate…)
+├── package-lock.json
+├── .env.example                 # Copy to .env
+├── docker-compose.yml           # Optional PostgreSQL 16
+├── shared/
+│   ├── package.json             # @agency/shared
+│   ├── palette.ts               # Palette presets → CSS variables
+│   └── payload-types.ts         # Generated content types (do not edit by hand)
+├── backend/
+│   ├── package.json             # @agency/backend — port 3001
+│   ├── next.config.ts           # withPayload, / → /admin redirect
+│   └── src/
+│       ├── payload.config.ts    # DB, collections, globals, CORS/CSRF, migrations, seed on init
+│       ├── env.ts               # Loads the root .env
+│       ├── access.ts            # Access rules + shared-secret check
+│       ├── previewUrl.ts        # CMS_URL, FRONTEND_URL, preview links
+│       ├── collections/
+│       │   ├── Pages.ts         # Block-based pages, drafts, live preview
+│       │   ├── Posts.ts         # Blog
+│       │   ├── content.ts       # Services, Projects, Templates, FAQs, Testimonials, Inquiries
+│       │   ├── Media.ts         # Uploads with resized versions
+│       │   └── Users.ts         # admin / editor roles; first user = admin
+│       ├── globals/
+│       │   └── Settings.ts      # Brand, menu, contact, colours, form, footer…
+│       ├── blocks/
+│       │   └── index.ts         # The 16 page blocks
+│       ├── fields/
+│       │   └── slug.ts          # Auto slug from title
+│       ├── admin/
+│       │   ├── Welcome.tsx      # Dashboard greeting
+│       │   └── VisitSite.tsx    # "Visit site" link
+│       ├── seed/
+│       │   └── index.ts         # Starter content (runs once on an empty database)
+│       ├── migrations/          # Database migrations — commit every new one
+│       └── app/(payload)/       # Generated admin + API routes (do not edit)
+└── frontend/
+    ├── package.json             # @agency/frontend — port 3000
+    ├── next.config.ts
+    └── src/
+        ├── env.ts               # Loads the root .env
+        ├── app/
+        │   ├── layout.tsx       # Fonts, palette CSS vars, header, footer, live preview
+        │   ├── page.tsx         # Home (slug "home")
+        │   ├── [slug]/page.tsx  # Every other page
+        │   ├── blog/            # Blog list + post pages
+        │   ├── actions.ts       # Contact form server action → backend API
+        │   ├── not-found.tsx    # 404
+        │   └── next/
+        │       ├── preview/route.ts       # Checks secret, enables draft mode
+        │       └── exit-preview/route.ts  # Disables draft mode
+        ├── lib/
+        │   ├── data.ts          # REST client for the backend (cms.find, getSettings…)
+        │   └── gsap.ts          # GSAP + ScrollTrigger setup
+        ├── components/
+        │   ├── blocks/index.tsx # Renders each page block
+        │   ├── HeroCanvas.tsx   # WebGL mist + cursor stirring
+        │   ├── Motion.tsx       # Lenis + scroll animations
+        │   ├── interactive.tsx  # Carousels, accordions, counters, tabs
+        │   ├── ContactForm.tsx
+        │   ├── RichText.tsx     # Lexical JSON → HTML
+        │   ├── Header.tsx / Footer.tsx / ui.tsx
+        │   └── LivePreview.tsx  # Refresh on save inside the admin
+        └── styles/
+            └── site.css         # All styles, driven by palette CSS variables
+```
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---------|-----|
+| `ECONNREFUSED 127.0.0.1:5432` | Postgres isn't running: `sudo service postgresql start` |
+| `password authentication failed` | `DATABASE_URI` user/password don't match the database user |
+| Website: "Could not load … from the CMS" | Backend isn't running or `CMS_URL` is wrong. Use `npm run dev` from the root |
+| Preview shows "Open previews from the admin panel" | `FRONTEND_SECRET` missing or different. Both apps must read the same `.env` |
+| Contact form shows the generic error | Same as above: the backend rejected the shared secret |
+| `Unsupported engine` / syntax errors on install | Node is older than 22: `nvm install 22 && nvm use 22` |
+| Port 3000 or 3001 already in use | Stop the other process: `npx kill-port 3000 3001` |
+| Schema change not showing | Create and run a migration (see [Changing the Data Model](#changing-the-data-model)) |
+
+---
+
+## Roadmap
+
+- **Deploy**: production hosting, domain and HTTPS
+- **Email notifications**: email the team when a new enquiry arrives (Payload email adapter, e.g. Resend or SMTP)
+- **Spam protection**: Cloudflare Turnstile or a honeypot on the contact form
+- **Cloud storage**: S3 / R2 adapter for uploads
+- **Analytics**: privacy-friendly visitor analytics
+- **Multi-language**: Payload localisation for English and local languages
+- **Client portal**: let clients log in to track project progress and invoices
+
+---
+
+## Author
+
+Built by **Harris Shikapande** ([Harris-Jr](https://github.com/Harris-Jr))
+Lusaka, Zambia
