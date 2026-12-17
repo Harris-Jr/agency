@@ -1,0 +1,43 @@
+{
+  "name": "@agency/backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CMS, admin panel, API and database (Payload CMS on PostgreSQL)",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run migrate && cross-env NODE_OPTIONS=--no-deprecation next dev -p 3001",
+    "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
+    "start": "cross-env NODE_OPTIONS=--no-deprecation next start -p 3001",
+    "migrate": "cross-env NODE_OPTIONS=--no-deprecation payload migrate",
+    "migrate:create": "cross-env NODE_OPTIONS=--no-deprecation payload migrate:create",
+    "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
+    "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
+    "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@agency/shared": "1.0.0",
+    "@payloadcms/db-postgres": "3.96.0",
+    "@payloadcms/next": "3.96.0",
+    "@payloadcms/richtext-lexical": "3.96.0",
+    "@payloadcms/ui": "3.96.0",
+    "cross-env": "7.0.3",
+    "dotenv": "16.4.7",
+    "graphql": "16.15.0",
+    "next": "16.4.6",
+    "payload": "3.96.0",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
+    "sharp": "0.35.4"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.9",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "eslint": "^9.16.0",
+    "eslint-config-next": "16.4.6",
+    "prettier": "^3.4.2",
+    "typescript": "5.9.3"
+  }
+}

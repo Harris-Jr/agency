@@ -1,210 +1,114 @@
-# Mosi Digital: agency website with a WordPress-style CMS
+# Mosi Digital
 
-A premium agency website (Next.js) with a built-in admin (Payload CMS) on **PostgreSQL**.
-You log in at `/admin`, edit any page, watch it change live, and press **Publish changes**.
+The agency website and its CMS, in one repository. One command starts everything.
 
-**Nothing is hardcoded.** Every word, number, price, button label, form placeholder, footer
-column and 404 message comes from the database and can be edited in the admin. The first start
-fills the database with starter content (the "seed").
+```
+agency/
+├── package.json      npm run dev starts both apps
+├── .env              one settings file for both apps (copy .env.example)
+├── frontend/         the public website             → http://localhost:3000
+├── backend/          admin panel, API and database  → http://localhost:3001/admin
+└── shared/           code both apps use (colour palettes, content types)
+```
 
-| Piece | Version |
-| --- | --- |
-| Node.js | 22 LTS (22.23.5 or newer) |
-| Next.js | 16.4.6 |
-| React | 19.2.9 |
-| Payload CMS | 3.96.0 |
-| Database | PostgreSQL 16 via `@payloadcms/db-postgres` 3.96.0 |
-| Animation | GSAP 3.15.1, Lenis 1.3.30, original WebGL hero |
+- **frontend/** is a Next.js site. It has no database access: it reads all content from the backend's API.
+- **backend/** is Payload CMS on PostgreSQL. You log in, edit pages, preview them on the real site and publish.
+  Database changes live in `backend/src/migrations/` and run automatically when the backend starts.
+- **shared/** holds the palette presets and the content types generated from the CMS, so both apps agree on the data.
 
-"Mosi Digital" is a placeholder brand name. Change it in **Admin → Site settings**.
+## Requirements
 
-> **About Prisma:** Payload's official database adapters are Postgres and SQLite (both through
-> Drizzle) and MongoDB. Payload cannot run on Prisma. If you later build a separate app (for example a
-> POS backend) and want Prisma for it, point Prisma at its own Postgres schema or database rather
-> than at Payload's tables.
+Check what you already have before installing anything:
 
----
-
-## 1. Set up on WSL (Ubuntu)
-
-> Keep the project inside your Linux home folder (e.g. `~/projects`), **not** under `/mnt/c/...`.
-> Windows drives are slow inside WSL.
-
-### Node 22
 ```bash
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
-source ~/.bashrc
+node -v     # needs v22 or newer
+npm -v
+psql --version   # PostgreSQL 14 or newer (or use Docker, see below)
+```
+
+Only if Node is missing or older than 22 (using nvm):
+
+```bash
+command -v nvm || curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+# open a new terminal, then
 nvm install 22 && nvm use 22
 ```
 
-### PostgreSQL (pick one)
+Only if PostgreSQL is missing (Ubuntu / WSL):
 
-**A. Install it in WSL**
 ```bash
 sudo apt update && sudo apt install -y postgresql
-sudo service postgresql start
-sudo -u postgres psql -c "CREATE USER agency WITH PASSWORD 'agency' CREATEDB;"
-sudo -u postgres psql -c "CREATE DATABASE agency_site OWNER agency;"
-```
-WSL does not start services automatically, so run `sudo service postgresql start` after each restart.
-
-**B. Or use Docker** (Docker Desktop with WSL integration)
-```bash
-docker compose up -d
 ```
 
-### Run the site
-```bash
-mkdir -p ~/projects && cd ~/projects
-unzip /mnt/c/Users/<you>/Downloads/agency-site.zip
-cd agency-site
-cp .env.example .env        # then set PAYLOAD_SECRET (see below)
-npm install
-npm run dev
-```
+## First-time setup
 
-`npm run dev` first creates the database tables (migrations). The first time the site starts, it
-fills the database with starter content. Open **http://localhost:3000**.
+1. **Start PostgreSQL** (WSL does not start it automatically):
 
-Generate a secret for `.env` with `openssl rand -hex 32`.
+   ```bash
+   sudo service postgresql start
+   ```
 
-## 2. Create your admin login
+2. **Create a database and user**, unless you already have one. Pick your own password:
 
-Go to **http://localhost:3000/admin**. The first screen creates the first user, who is
-automatically an **Admin**. Add more people under **Admin → Users**: an *Editor* can change all
-content, and only an *Admin* can manage users.
+   ```bash
+   sudo -u postgres psql -c "CREATE USER agency WITH PASSWORD 'choose-a-password';"
+   sudo -u postgres psql -c "CREATE DATABASE agency_site OWNER agency;"
+   ```
 
-## 3. Editing, like WordPress
+   Prefer Docker? `docker compose up -d` runs Postgres 16 with user/password `agency`/`agency`.
 
-| WordPress | Here |
+3. **Create your settings file** and fill it in:
+
+   ```bash
+   cp .env.example .env
+   openssl rand -hex 32   # run twice: one value for PAYLOAD_SECRET, one for FRONTEND_SECRET
+   ```
+
+   `.env` is git-ignored. Never commit it.
+
+4. **Install everything** (one install at the root covers all three folders):
+
+   ```bash
+   npm install
+   ```
+
+5. **Run it:**
+
+   ```bash
+   npm run dev
+   ```
+
+   The backend applies migrations, then fills in the starter content on the first run.
+   Open http://localhost:3001/admin to create your admin account, and http://localhost:3000 to see the site.
+
+## Commands (run from the root)
+
+| Command | What it does |
 | --- | --- |
-| Dashboard "At a glance" | The **Welcome back** panel with shortcuts: view site, edit home, new page, inquiries |
-| "Visit site" | **Visit site ↗** link at the bottom of the admin sidebar |
-| Pages → Edit | **Pages** → choose a page → *Sections* tab. Add, remove and drag sections |
-| Preview | The **eye icon** next to *Publish changes* opens **Live Preview**: the real page beside the editor, updating as you type, with phone, tablet and desktop sizes |
-| Preview in a new tab | The **arrow icon** next to the eye opens the draft as a full page |
-| Save draft / Publish | Edits autosave as a **draft**. Visitors only see them after **Publish changes** |
-| Revisions | **Versions** tab, where you can restore any earlier version |
-| Posts | **Blog posts** (the blog page itself is the page with slug `blog`) |
-| Media library | **Media** |
-| Settings / Menus / Customizer | **Admin → Site settings**: brand, colours, currency, menu, contact details, contact form wording, footer, 404 page |
+| `npm run dev` | Starts the backend (3001) and the frontend (3000) together |
+| `npm run build` | Production build of both apps |
+| `npm start` | Runs both production builds |
+| `npm run migrate` | Applies database migrations |
+| `npm run migrate:create -- name` | Creates a migration after you change a collection or block |
+| `npm run generate:types` | Regenerates `shared/payload-types.ts` after schema changes |
+| `npm run lint` / `npm run typecheck` | Checks both apps |
 
-Each page ends with **Let's build what's next** beside the contact form. The form's options and
-wording (project types, budgets, labels, messages) are set once under **Site settings → Contact form**.
-The footer's own big headline is off by default so it doesn't repeat; turn it on under
-**Site settings → Footer**.
+To work on one app only: `npm run dev -w backend` or `npm run dev -w frontend`.
 
-Other content lives in **Services**, **Projects**, **FAQs**, **Testimonials**,
-**Store → Website templates** (prices in Kwacha) and **Leads → Project inquiries** (contact form messages).
+## Editing content
 
-### Sections you can add to any page
-Hero (animated mist background) · Page header · Story text (words light up as you scroll) ·
-Testimonials carousel · Numbers carousel · Services list · Dashboard demo · Process steps · Feature cards · Templates store · Projects
-grid · FAQ · Contact form · Call to action · Blog posts list · Free text.
+- **Pages** are built from blocks (hero, services, testimonials, FAQ, contact form and more). Add, reorder or hide blocks, then **Publish changes**.
+- **Preview / Live Preview** shows unpublished edits on the real site. The backend opens the frontend with `FRONTEND_SECRET`, which switches on draft viewing for your browser only.
+- **Settings** holds the site name, menu, footer, contact details and **colour palette** (Forest, Original or Custom). Pick Forest or Original at any time to revert custom colours.
+- **Inquiries** collects contact-form messages. The public can send one (through the website only) but cannot read them.
 
-Each section has a **Theme** colour. Neighbouring sections blend into each other, so the page
-morphs colour as visitors scroll. Small interface words (button text, form labels, placeholders,
-error messages) are under **Button & label wording** inside each section.
+## Changing the data model
 
-The **slug** is a page's address: `about` → `/about`. The page with slug `home` is the front page.
+1. Edit a collection, global or block in `backend/src/`.
+2. `npm run migrate:create -- describe-the-change`
+3. `npm run generate:types`
+4. Commit the new migration file together with the code.
 
-## 4. Colours
+## Deploying
 
-**Admin → Site settings → Colours** sets the colours for the whole site, including the hero background:
-
-- **Forest & lime** (default): black-green with neon lime, used for both the dark and the light sections.
-- **Original**: the first navy, lavender and violet look. Switch back to it with one click.
-- **Custom**: set every colour yourself as hex codes (e.g. `#BEDA46`). Invalid values are rejected.
-
-Sections use five colour slots: *Dark*, *Light*, *Tint A*, *Tint B* and *Feature*. Each palette fills
-all five, so pages keep their light/dark rhythm in every palette. Keep "Accent text on light" dark
-enough to read on light backgrounds: neon lime is great for buttons but too pale for text.
-
-## 5. Motion
-
-Built on Apple's fluid-interface guidance and Emil Kowalski's design-engineering rules:
-
-- Smooth, weighted scrolling (Lenis) on desktop; phones keep native scrolling.
-- Headlines slide up line by line from behind a mask; other content rises out of a soft blur.
-- The hero background is original: mist rising through deep navy with a soft curtain of falling
-  light, after Mosi-oa-Tunya ("the smoke that thunders"). It runs on the graphics card at reduced
-  resolution, is lighter on phones, and pauses when off-screen or in a background tab.
-- The dashboard tilts up and grows, tied 1:1 to the scroll. Its digits roll and its charts draw in.
-- Testimonials (and the optional numbers carousel) show one at a time, switch automatically with
-  progress dots, and pause on hover or when off-screen.
-- Buttons respond on press (`scale(0.97)`). Hover effects only apply on devices with a mouse.
-- Animations use strong ease-out curves and only move `transform`, `opacity` and `filter`.
-- **Reduce motion** turns everything into simple fades. **Reduce transparency** makes glass
-  surfaces solid. **Increase contrast** strengthens borders and text.
-
-## 6. Before going live
-
-- **Replace placeholder content.** The email, phone and WhatsApp number are placeholders. The three
-  projects are marked *Concept*. The three testimonials are clearly labelled **samples**: replace
-  them with real client words in **Testimonials**, or delete them. The carousel hides itself when
-  there are none.
-- Set a long random `PAYLOAD_SECRET` and your real `NEXT_PUBLIC_SERVER_URL` in `.env`.
-- **Email:** contact form messages are saved under *Project inquiries*. To also receive them by
-  email, add a Payload email adapter (e.g. `@payloadcms/email-nodemailer`).
-- Back up Postgres (`pg_dump`) and the `media/` folder.
-
-## 7. Production
-
-```bash
-npm run build
-npm start
-```
-`npm start` applies any pending migrations automatically. Any server with Node 22 and Postgres
-works (for example a VPS with PM2 and Nginx, or a managed Postgres such as Neon or Supabase).
-
-## 8. Changing the content structure (developers)
-
-The database schema lives in `src/cms/migrations`. After you add or change collections, fields or
-sections:
-
-```bash
-npm run migrate:create my-change   # writes a migration from your changes (answer "create" when asked)
-npm run migrate                    # applies it (npm run dev also does this on start)
-npm run generate:types             # refreshes TypeScript types
-npm run generate:importmap         # needed after adding admin components
-```
-
-## Project structure
-
-One app: the website, the admin (CMS) and the API all run from the same `npm run dev`.
-Payload CMS lives inside Next.js, so there's one server to host and no API wiring between them.
-
-```
-src/
-├── app/                     Next.js routes (Next requires these to live here)
-│   ├── (frontend)/          Website pages: home, [slug], blog, preview routes, contact form action
-│   └── (payload)/           Admin panel and REST/GraphQL API (generated by Payload; no need to edit)
-│
-├── frontend/                Everything visitors see
-│   ├── components/          Header, Footer, contact form, motion, WebGL hero
-│   │   └── blocks/          One component per page section (hero, services, FAQ…)
-│   ├── lib/                 Data fetching from the CMS (data.ts) and GSAP setup
-│   └── styles/site.css      All website styles
-│
-├── cms/                     Backend: content model, database and admin
-│   ├── payload.config.ts    CMS configuration (Postgres, admin, live preview)
-│   ├── collections/         Pages, Blog posts, Services, Projects, Templates, FAQs, Testimonials, Inquiries, Media, Users
-│   ├── globals/             Site settings (brand, colours, menu, contact form, footer…)
-│   ├── blocks/              Page sections editors can add, and their fields
-│   ├── fields/  access.ts   Reusable fields and who-can-do-what rules
-│   ├── admin/               Admin shortcuts (Welcome panel, Visit site)
-│   ├── seed/                Starter content (only runs on an empty database)
-│   ├── migrations/          Database schema history
-│   └── payload-types.ts     Generated TypeScript types
-│
-└── shared/                  Used by both sides: colour palettes, preview URLs
-```
-
-## Troubleshooting
-
-- **`ECONNREFUSED 127.0.0.1:5432`:** Postgres is not running. Run `sudo service postgresql start` or `docker compose up -d`.
-- **`password authentication failed`:** check `DATABASE_URI` in `.env`.
-- **`sharp` errors after copying `node_modules` from Windows:** delete `node_modules` and run `npm install` inside WSL.
-- **Port 3000 busy:** `PORT=3005 npm run dev`, and set `NEXT_PUBLIC_SERVER_URL=http://localhost:3005`.
-- **Fresh starter content:** drop and recreate the database, then run `npm run dev`.
-- **Turn off the starter content:** set `SKIP_SEED=true` in `.env`.
+The two apps deploy separately and talk over HTTPS. On the backend set `CMS_URL` to its public address and `FRONTEND_URL` to the website's address. On the frontend set the same two values and the same `FRONTEND_SECRET`. Uploaded images are stored in `backend/media/`. On hosts without a persistent disk, switch to a storage adapter (S3, R2 and similar).
