@@ -98,7 +98,7 @@ agency/
 ### Backend (`backend/`)
 | Technology | Purpose |
 |-----------|---------|
-| Payload CMS 3 | Admin panel, content model, REST & GraphQL API, auth, drafts, versions |
+| Payload CMS 3.91 | Admin panel, content model, REST & GraphQL API, auth, drafts, versions |
 | Next.js 16 | Hosts the Payload admin and API |
 | PostgreSQL 16 (`@payloadcms/db-postgres`) | Database |
 | Lexical rich text (`@payloadcms/richtext-lexical`) | Blog and free-text editor |
@@ -325,6 +325,7 @@ The website proves it is the website by sending the header `x-frontend-secret: <
 - **Hero shader runs at reduced resolution** (55% desktop, 45% mobile). It pauses when off-screen or the tab is hidden, and shows a single still frame when reduced motion is on
 - **Cursor trail** keeps the last 16 pointer positions as shader uniforms. Each one pushes and swirls the mist, then fades over 1.1s
 - **Draft content is never cached.** All CMS requests use `cache: 'no-store'`
+- **Node 20 support.** Payload is pinned to **3.91.0**, the last release that runs on Node 20 (3.92+ needs Node 22), and `concurrently` to 9.x (10.x needs Node 22). Don't upgrade these until the team moves to Node 22
 - **Postgres on WSL doesn't auto-start.** Run `sudo service postgresql start` after every reboot
 
 ---
@@ -336,18 +337,18 @@ The website proves it is the website by sending the header `x-frontend-secret: <
 Check before installing anything:
 
 ```bash
-node -v          # needs v22 or newer
+node -v          # needs v20.18.1 or newer (Node 20, 22 and 24 all work)
 npm -v
 psql --version   # PostgreSQL 14 or newer (or use Docker, Step 2b)
 git --version
 ```
 
-Only if Node is missing or older than 22 (via nvm):
+Only if Node is missing or older than 20.18.1 (via nvm):
 
 ```bash
 command -v nvm || curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 # open a new terminal, then:
-nvm install 22 && nvm use 22
+nvm install 20 && nvm use 20
 ```
 
 Only if PostgreSQL is missing (Ubuntu / WSL):
@@ -599,7 +600,7 @@ agency/
 | Website: "Could not load … from the CMS" | Backend isn't running or `CMS_URL` is wrong. Use `npm run dev` from the root |
 | Preview shows "Open previews from the admin panel" | `FRONTEND_SECRET` missing or different. Both apps must read the same `.env` |
 | Contact form shows the generic error | Same as above: the backend rejected the shared secret |
-| `Unsupported engine` / syntax errors on install | Node is older than 22: `nvm install 22 && nvm use 22` |
+| `Unsupported engine` / syntax errors on install | Node is older than 20.18.1: `nvm install 20 && nvm use 20` |
 | Port 3000 or 3001 already in use | Stop the other process: `npx kill-port 3000 3001` |
 | Schema change not showing | Create and run a migration (see [Changing the Data Model](#changing-the-data-model)) |
 
