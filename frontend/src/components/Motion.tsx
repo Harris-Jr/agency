@@ -68,8 +68,11 @@ export function Motion() {
         return
       }
 
+      // The first section animates in CSS from the first paint (see site.css), so it is skipped here.
+      const later = (el: HTMLElement) => !el.closest('main > section:first-of-type')
+
       // Headlines: each line slides up from behind its own mask.
-      gsap.utils.toArray<HTMLElement>('[data-lines]').forEach((el) => {
+      gsap.utils.toArray<HTMLElement>('[data-lines]').filter(later).forEach((el) => {
         const lines = el.querySelectorAll('.line-inner')
         const inHero = !!el.closest('.hero')
         gsap.fromTo(
@@ -88,7 +91,7 @@ export function Motion() {
       })
 
       // Everything else: rise out of a soft blur.
-      gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((el) => {
+      gsap.utils.toArray<HTMLElement>('[data-reveal]').filter(later).forEach((el) => {
         gsap.fromTo(
           el,
           { y: 36, autoAlpha: 0, filter: 'blur(10px)' },

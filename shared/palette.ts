@@ -36,7 +36,7 @@ export const PRESETS: Record<'forest' | 'original', PaletteTokens & { accentGrad
     textOnDark: '#F5F6F3',
     textOnLight: '#18201B',
     mutedOnDark: '#858D89',
-    mutedOnLight: '#737C75',
+    mutedOnLight: '#5F6761', // 4.5:1 or better on every light background (WCAG AA)
     lineOnDark: '#29312E',
     lineOnLight: '#E7EAE3',
     accent: '#BEDA46',
@@ -76,8 +76,8 @@ type SettingsLike = {
   colors?: Partial<Record<keyof PaletteTokens, string | null>> | null
 }
 
-/** Resolves the chosen palette into CSS custom properties. Custom colours are validated as hex. */
-export function paletteCss(settings: SettingsLike) {
+/** The chosen palette's colours. Custom colours are validated as hex. */
+export function resolvePalette(settings: SettingsLike) {
   const choice =
     settings.palette === 'original' || settings.palette === 'custom' ? settings.palette : 'forest'
   const base = choice === 'original' ? PRESETS.original : PRESETS.forest
@@ -89,6 +89,12 @@ export function paletteCss(settings: SettingsLike) {
     }
     t.accentGradient = `linear-gradient(100deg, ${t.accentOnDark}, ${t.accentOnDark})`
   }
+  return t
+}
+
+/** Resolves the chosen palette into CSS custom properties. */
+export function paletteCss(settings: SettingsLike) {
+  const t = resolvePalette(settings)
   const vars: Record<string, string> = {
     '--bg-dark': t.bgDark,
     '--bg-light': t.bgLight,

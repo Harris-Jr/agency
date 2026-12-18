@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getServices, getSettings } from '@/lib/data'
 import { ButtonLink, DisplayLines, fill } from './ui'
+import { safeHref } from '@/lib/safeHref'
 
 export async function Footer() {
   const s = await getSettings()
@@ -31,17 +32,17 @@ export async function Footer() {
             {s.tagline && <p className="muted small">{s.tagline}</p>}
           </div>
           <div>
-            {s.footerExploreTitle && <h3 className="eyebrow-plain">{s.footerExploreTitle}</h3>}
+            {s.footerExploreTitle && <p className="eyebrow-plain">{s.footerExploreTitle}</p>}
             <ul>
               {[...(s.nav ?? []), ...(s.footerExtraLinks ?? [])].map((n) => (
                 <li key={n.href}>
-                  <Link href={n.href}>{n.label}</Link>
+                  <Link href={safeHref(n.href) ?? '#'}>{n.label}</Link>
                 </li>
               ))}
             </ul>
           </div>
           <div>
-            {s.footerServicesTitle && <h3 className="eyebrow-plain">{s.footerServicesTitle}</h3>}
+            {s.footerServicesTitle && <p className="eyebrow-plain">{s.footerServicesTitle}</p>}
             <ul>
               {services.slice(0, 8).map((sv) => (
                 <li key={sv.id}>
@@ -51,7 +52,7 @@ export async function Footer() {
             </ul>
           </div>
           <div>
-            {s.footerConnectTitle && <h3 className="eyebrow-plain">{s.footerConnectTitle}</h3>}
+            {s.footerConnectTitle && <p className="eyebrow-plain">{s.footerConnectTitle}</p>}
             <ul>
               {s.email && (
                 <li>
@@ -80,7 +81,7 @@ export async function Footer() {
           </span>
           <span className="socials">
             {(s.socials ?? []).map((x) => (
-              <a key={x.href} href={x.href} target="_blank" rel="noreferrer">
+              <a key={x.href} href={safeHref(x.href) ?? '#'} target="_blank" rel="noreferrer">
                 {x.label}
               </a>
             ))}

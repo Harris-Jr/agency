@@ -344,6 +344,8 @@ export const Settings: GlobalConfig = {
           fields: [
             text('blogBackLabel', '← All articles', 'Back link on an article'),
             text('blogPath', '/blog', 'Address of the blog page'),
+            text('blogRelatedTitle', 'Keep reading.', 'Heading above related articles'),
+            text('blogUpdatedLabel', 'Updated', 'Label before the date an article was last updated'),
           ],
         },
         {

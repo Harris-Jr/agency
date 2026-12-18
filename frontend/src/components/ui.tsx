@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type React from 'react'
 import type { ReactNode } from 'react'
+import { safeHref } from '@/lib/safeHref'
 
 /** Section colours are CSS variables set from Site settings → Colours. */
 const THEMES = new Set(['dark', 'light', 'lavender', 'sky', 'blue'])
@@ -74,6 +75,8 @@ export function DisplayLines({ title, accent }: { title?: string | null; accent?
           <span className="line-inner">{title}</span>
         </span>
       )}
+      {/* A real space between the lines, so search engines and screen readers don't read "futureof". */}
+      {title && accent && ' '}
       {accent && (
         <span className="line accent">
           <span className="line-inner">{accent}</span>
@@ -129,6 +132,7 @@ export function ButtonLink({
   children: ReactNode
   variant?: 'light' | 'dark' | 'ghost' | 'accent'
 }) {
+  href = safeHref(href)
   if (!href || !children) return null
   const external = /^https?:\/\//.test(href)
   const cls = `btn btn-${variant}`

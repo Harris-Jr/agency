@@ -1,8 +1,14 @@
 'use server'
+import { headers } from 'next/headers'
 import { cms } from '@/lib/data'
+import { clientIp, rateLimit } from '@/lib/rateLimit'
 
 /** The form shows the matching message from the CMS for each error code. */
 export type InquiryState = { ok: boolean; error?: 'missing' | 'email' | 'generic' }
+
+/** At most 5 messages per visitor per 10 minutes, and 100 per hour for the whole site. */
+const PER_VISITOR = { limit: 5, windowMs: 10 * 60 * 1000 }
+const SITE_WIDE = { limit: 100, windowMs: 60 * 60 * 1000 }
 
 const clean = (v: FormDataEntryValue | null, max = 2000) =>
   typeof v === 'string' ? v.trim().slice(0, max) : ''
@@ -10,6 +16,10 @@ const clean = (v: FormDataEntryValue | null, max = 2000) =>
 export async function sendInquiry(_prev: InquiryState, form: FormData): Promise<InquiryState> {
   // Honeypot: real people never fill this hidden field.
   if (clean(form.get('website'))) return { ok: true }
+
+  const ip = clientIp(await headers())
+  if (!rateLimit(`inquiry:${ip}`, PER_VISITOR.limit, PER_VISITOR.windowMs).ok) return { ok: false, error: 'generic' }
+  if (!rateLimit('inquiry:all', SITE_WIDE.limit, SITE_WIDE.windowMs).ok) return { ok: false, error: 'generic' }
 
   const name = clean(form.get('name'), 120)
   const email = clean(form.get('email'), 160)
@@ -34,7 +44,8 @@ export async function sendInquiry(_prev: InquiryState, form: FormData): Promise<
     })
     return { ok: true }
   } catch (err) {
-    console.error(err)
+    // Log only the reason, never the visitor's details.
+    console.error('Contact form could not be saved:', err instanceof Error ? err.message : 'unknown error')
     return { ok: false, error: 'generic' }
   }
 }

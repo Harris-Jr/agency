@@ -18,14 +18,14 @@ The platform is split into two applications that run side by side:
 - **Frontend**: the public website. Premium, animated, fast, and fully driven by content from the CMS. It contains no hard-coded copy and has no direct database access.
 - **Backend**: the CMS. Editors log in, build pages from ready-made sections (blocks), preview unpublished changes on the real site, and publish. It also stores contact-form enquiries and exposes the REST API the website reads from.
 
-Both apps live in one repository (npm workspaces) and share one `.env` file. One command, `npm run dev`, starts both.
+Both apps live in one repository (npm workspaces). Each has its own `.env` with only the settings it needs, so the website never holds the database password or the CMS signing key. One command, `npm run dev`, starts both.
 
 ```
 agency/
 ├── package.json      npm run dev starts both apps
-├── .env              one settings file for both apps (copy .env.example)
-├── frontend/         the public website             → http://localhost:3000
-├── backend/          admin panel, API and database  → http://localhost:3001/admin
+├── tests/            security and SEO tests (npm test)
+├── frontend/         the public website             → http://localhost:3000  (frontend/.env)
+├── backend/          admin panel, API and database  → http://localhost:3001/admin  (backend/.env)
 └── shared/           code both apps use (colour palettes, content types)
 ```
 
@@ -116,7 +116,7 @@ agency/
 | npm workspaces | One install and one lock file for all three folders |
 | concurrently | Runs backend and frontend together with labelled, colour-coded output |
 | TypeScript 5.9, ESLint 9, Prettier 3 | Type checking, linting, formatting |
-| dotenv | Both apps read the single root `.env` |
+| dotenv | The backend reads `backend/.env` (the website's `frontend/.env` is loaded by Next.js) |
 | Docker Compose (optional) | Runs PostgreSQL 16 without installing it |
 
 ---
@@ -284,15 +284,15 @@ The website proves it is the website by sending the header `x-frontend-secret: <
 
 ### Preview Flow
 1. Editor presses **Preview** (or opens Live Preview)
-2. The backend opens `FRONTEND_URL/next/preview?path=/about&secret=FRONTEND_SECRET`
-3. The website checks the secret. A wrong or missing secret gets **403**
-4. If correct, it switches on Next.js **draft mode** for that browser only, then redirects to the page
-5. In draft mode the website asks the API for `draft=true` content, sending the shared secret
+2. The backend builds a signed link: `FRONTEND_URL/next/preview?path=/about&expires=…&sig=…` (HMAC-SHA256 of the path and expiry with `FRONTEND_SECRET`, valid 2 hours)
+3. The website checks the signature and expiry in constant time. Anything wrong gets **403**, and other sites can't be used as the redirect target
+4. If valid, it switches on Next.js **draft mode** for that browser only, then opens the page (marked noindex)
+5. In draft mode the website asks the API for `draft=true` content, sending the shared secret server-to-server, and nothing is cached
 6. `/next/exit-preview` switches draft mode off and returns home
 
 ### Contact Form Flow
 1. Visitor fills in the form → validated in the browser and again on the server (required fields, email format, length limits)
-2. A Next.js **server action** sends it to `POST /api/inquiries` on the backend with the shared secret
+2. The website allows 5 messages per visitor per 10 minutes (and 100 per hour in total), then a Next.js **server action** sends it to `POST /api/inquiries` on the backend with the shared secret
 3. The backend saves it with status **New**. A request without the secret gets **403**, so bots can't post to the API directly
 4. Visitor sees the success message from Settings → Contact form
 5. Editors see it under **Inquiries** and move it through Contacted → Won → Closed
@@ -314,7 +314,7 @@ The website proves it is the website by sending the header `x-frontend-secret: <
 ## Key Technical Notes
 
 - **Frontend never touches the database.** All content comes over the backend REST API (`frontend/src/lib/data.ts`), so the two apps can be hosted separately
-- **One `.env` for both apps.** Each app loads it through `src/env.ts` (dotenv, path `../../.env`). It is imported first in `payload.config.ts` and `lib/data.ts`
+- **Separate `.env` per app (least privilege).** `backend/.env` holds the database URL, signing key and shared secret, and the backend refuses to start if a secret is missing or shorter than 32 characters (`backend/src/env.ts`). `frontend/.env` holds only the CMS address, the site address and the shared secret
 - **Migrations, not schema push.** `push: false`. Schema changes must go through `npm run migrate:create`, and migrations run automatically on `npm run dev` and in production (`prodMigrations`)
 - **`migrate:create` is interactive.** It asks questions in the terminal, so run it yourself, not in a CI script
 - **Workspaces hoist `node_modules` to the root.** Both `next.config.ts` files set `turbopack.root` to the repo root, or Next.js can't find its own package
@@ -373,15 +373,19 @@ sudo -u postgres psql -c "CREATE DATABASE agency_site OWNER agency;"
 docker compose up -d
 ```
 
-### Step 3 — Environment File
+### Step 3 — Environment Files
+
+Each app has its own settings file:
 
 ```bash
-cp .env.example .env
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
 openssl rand -hex 32   # run twice: one value for PAYLOAD_SECRET, one for FRONTEND_SECRET
-nano .env
+nano backend/.env      # DATABASE_URI, PAYLOAD_SECRET, FRONTEND_SECRET
+nano frontend/.env     # the SAME FRONTEND_SECRET
 ```
 
-Never commit `.env` (it is git-ignored) and never paste its values into chats or issues.
+Never commit `.env` files (they are git-ignored) and never paste their values into chats or issues.
 
 ### Step 4 — Install
 
@@ -416,21 +420,20 @@ Open http://localhost:3001/admin and create your account. It is automatically an
 
 ## Environment Variables Checklist
 
-All in the root `.env` (see `.env.example`):
+### backend/.env
+- [ ] `DATABASE_URI`: PostgreSQL connection string
+- [ ] `PAYLOAD_SECRET`: at least 32 random characters (`openssl rand -hex 32`), signs logins
+- [ ] `FRONTEND_SECRET`: at least 32 random characters, same value as in `frontend/.env`
+- [ ] `CMS_URL`, `FRONTEND_URL`: where each app runs
+- [ ] `SKIP_SEED=true` (optional): never add starter content
 
-### Backend
-- [ ] `DATABASE_URI`: PostgreSQL connection string, e.g. `postgres://agency:password@localhost:5432/agency_site`
-- [ ] `PAYLOAD_SECRET`: long random string (`openssl rand -hex 32`), used to sign logins
-
-### Both apps
-- [ ] `CMS_URL`: where the backend runs (`http://localhost:3001` locally)
-- [ ] `FRONTEND_URL`: where the website runs (`http://localhost:3000` locally)
-- [ ] `FRONTEND_SECRET`: long random string shared by both apps (previews and contact form)
-
-### Optional
-- [ ] `SKIP_SEED=true`: never seed starter content
-
----
+### frontend/.env
+- [ ] `CMS_URL`: where the backend runs
+- [ ] `FRONTEND_URL`: the public `https://` address of the site (canonical URLs, sitemap, social cards)
+- [ ] `FRONTEND_SECRET`: same value as the backend
+- [ ] `FORCE_HTTPS=true` (optional): redirect http to https if your host doesn't
+- [ ] `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` (optional): search console ownership codes
+- [ ] `BLOCK_AI_TRAINING=true` (optional): ask AI training crawlers not to use the site
 
 ## Commands
 
@@ -445,6 +448,7 @@ Run from the repo root:
 | `npm run migrate:create -- name` | Creates a migration after a schema change |
 | `npm run generate:types` | Regenerates `shared/payload-types.ts` |
 | `npm run lint` | ESLint on both apps |
+| `npm test` | Security + SEO tests against the running apps (see Testing) |
 | `npm run typecheck` | TypeScript check on both apps |
 
 One app only: `npm run dev -w backend` or `npm run dev -w frontend`.
@@ -462,6 +466,49 @@ One app only: `npm run dev -w backend` or `npm run dev -w frontend`.
 7. Commit the migration file **together with** the code change
 
 ---
+
+## Security
+
+| Control | Where |
+|---------|-------|
+| Backend refuses to start with a missing/weak `PAYLOAD_SECRET` or `FRONTEND_SECRET` | `backend/src/env.ts` |
+| Login lockout: 5 wrong passwords → 15 minutes; sessions expire after 8 hours; HttpOnly, SameSite=Lax, Secure (production) cookies | `collections/Users.ts` |
+| Only admins create users or change roles; editors can't promote themselves | `collections/Users.ts`, `access.ts` |
+| Uploads: JPEG/PNG/WebP/AVIF/GIF/PDF only (no SVG), 10 MB max, real file type checked, served with a sandboxing CSP | `collections/Media.ts`, `next.config.ts` |
+| Website ↔ CMS shared secret compared in constant time | `access.ts`, `next/revalidate` |
+| Preview links are signed (HMAC) and expire after 2 hours; the secret never appears in a URL | `previewUrl.ts`, `next/preview/route.ts` |
+| Contact form: honeypot, server-side validation, 5 messages per visitor per 10 min, 100 per hour site-wide | `app/actions.ts`, `lib/rateLimit.ts` |
+| Links typed into the CMS are filtered (`javascript:` etc. dropped) | `lib/safeHref.ts` |
+| JSON-LD output escapes `<` so CMS text can't break out of the script tag | `lib/seo.tsx` |
+| Content Security Policy with a per-request nonce (website), strict CSP + framing protection (admin), HSTS, nosniff, Referrer-Policy, Permissions-Policy | `frontend/src/proxy.ts`, both `next.config.ts` |
+| GraphQL API switched off (unused) | `payload.config.ts` |
+| Admin/API marked noindex and disallowed in its robots.txt | `backend/next.config.ts`, `backend/src/app/robots.ts` |
+| Vulnerable dependencies pinned to fixed versions (sharp, undici, happy-dom) | root `package.json` `overrides` |
+
+The contact-form rate limit is in memory: on several servers or serverless instances, add a shared limiter or your host's firewall rules.
+
+## SEO, Answer Engines & AI Search
+
+- **Every page**: unique title and description (edited in the page's SEO fields), canonical URL, Open Graph and Twitter cards, exactly one H1
+- **Social images**: the page's own image, otherwise one generated on the fly at `/next/og`
+- **Structured data (JSON-LD)**: Organization and WebSite on every page; WebPage/AboutPage/ContactPage/CollectionPage with BreadcrumbList; FAQPage from the FAQ section; Service list; template Products with prices; BlogPosting with dates. Placeholder contact details (example.com, 000 numbers, bare social domains) are never published as facts
+- **`/sitemap.xml`**: all published pages and posts with their last-changed dates
+- **`/robots.txt`**: everything public allowed, `/next/` blocked, sitemap linked. Set `BLOCK_AI_TRAINING=true` to opt out of AI training crawlers (search and answer crawlers stay allowed)
+- **`/llms.txt`**: plain-text summary of the business, services, pages and articles for AI assistants
+- **Speed**: published content is cached and refreshed the moment something is published; first-screen text animates in CSS from the first paint; images use WebP sizes, `srcset`, width/height and lazy loading
+- **Search Console**: put the verification codes in `frontend/.env`, then submit `https://your-domain/sitemap.xml` in Google Search Console and Bing Webmaster Tools
+
+## Testing
+
+With the apps running (`npm run dev` or `npm start`):
+
+```bash
+npm run test:seo                       # titles, H1s, canonical, sitemap, robots, JSON-LD, broken links
+TEST_ADMIN_EMAIL=you@example.com TEST_ADMIN_PASSWORD='…' npm run test:security
+npm test                               # both
+```
+
+The security tests create and delete a temporary editor, upload small test files and lock that temporary account. Run them locally, never against the live site. Without the admin login, the logged-in tests are skipped.
 
 ## Deployment
 
@@ -482,14 +529,27 @@ Production environment variables:
 | `CMS_URL` | `https://cms.yourdomain.com` | same |
 | `FRONTEND_URL` | `https://yourdomain.com` | same |
 | `FRONTEND_SECRET` | ✓ | same value |
+| `FORCE_HTTPS` | — | `true` if the host doesn't redirect http itself |
 
 Notes:
 - Migrations run automatically when the backend starts in production.
 - Uploads are stored in `backend/media/`. On hosts without a persistent disk, add a Payload storage adapter (S3, Cloudflare R2, Vercel Blob).
 - Set `SKIP_SEED=true` in production once real content exists.
 - CORS and CSRF on the backend allow only `FRONTEND_URL`.
+- `FRONTEND_URL` is read at build time for security headers: set it before `npm run build`.
 
----
+### Production checklist
+
+- [ ] Both `.env` files set with fresh secrets (never the development ones)
+- [ ] `FRONTEND_URL` is the real `https://` domain; `CMS_URL` is the backend's `https://` address
+- [ ] HTTPS on both apps (host redirect, or `FORCE_HTTPS=true`)
+- [ ] Database user is not a superuser and only owns this database; database not reachable from the internet
+- [ ] Placeholder email, phone, social links and **sample testimonials** replaced with real ones
+- [ ] `npm audit --omit=dev` shows no high or critical issues
+- [ ] `npm test` passes against a staging copy
+- [ ] Sitemap submitted in Google Search Console and Bing Webmaster Tools
+- [ ] PageSpeed Insights checked on the live URL
+- [ ] Database and `backend/media/` backups scheduled
 
 ## Accounts & Handover
 
@@ -525,7 +585,9 @@ Back up `backend/media/` alongside the database dump.
 agency/
 ├── package.json                 # Workspaces + root scripts (dev, build, start, migrate…)
 ├── package-lock.json
-├── .env.example                 # Copy to .env
+├── tests/
+│   ├── security.test.mjs        # Access control, headers, uploads, preview, rate limits, secrets
+│   └── seo.test.mjs             # Metadata, H1, canonical, sitemap, robots, JSON-LD, links
 ├── docker-compose.yml           # Optional PostgreSQL 16
 ├── shared/
 │   ├── package.json             # @agency/shared
@@ -536,7 +598,8 @@ agency/
 │   ├── next.config.ts           # withPayload, / → /admin redirect
 │   └── src/
 │       ├── payload.config.ts    # DB, collections, globals, CORS/CSRF, migrations, seed on init
-│       ├── env.ts               # Loads the root .env
+│       ├── env.ts               # Loads backend/.env and checks the secrets
+│       ├── revalidate.ts        # Tells the website to refresh its cache after publishing
 │       ├── access.ts            # Access rules + shared-secret check
 │       ├── previewUrl.ts        # CMS_URL, FRONTEND_URL, preview links
 │       ├── collections/
@@ -562,7 +625,7 @@ agency/
     ├── package.json             # @agency/frontend — port 3000
     ├── next.config.ts
     └── src/
-        ├── env.ts               # Loads the root .env
+        ├── proxy.ts             # Per-request CSP nonce, optional HTTPS redirect
         ├── app/
         │   ├── layout.tsx       # Fonts, palette CSS vars, header, footer, live preview
         │   ├── page.tsx         # Home (slug "home")
@@ -598,7 +661,9 @@ agency/
 | `ECONNREFUSED 127.0.0.1:5432` | Postgres isn't running: `sudo service postgresql start` |
 | `password authentication failed` | `DATABASE_URI` user/password don't match the database user |
 | Website: "Could not load … from the CMS" | Backend isn't running or `CMS_URL` is wrong. Use `npm run dev` from the root |
-| Preview shows "Open previews from the admin panel" | `FRONTEND_SECRET` missing or different. Both apps must read the same `.env` |
+| Preview says the link is invalid or has expired | `FRONTEND_SECRET` differs between `backend/.env` and `frontend/.env`, or the link is over 2 hours old: open Preview again |
+| Backend: "backend/.env is not set up correctly" | A secret is missing or shorter than 32 characters: `openssl rand -hex 32` |
+| Contact form keeps failing for one person | They hit the limit of 5 messages per 10 minutes |
 | Contact form shows the generic error | Same as above: the backend rejected the shared secret |
 | `Unsupported engine` / syntax errors on install | Node is older than 20.18.1: `nvm install 20 && nvm use 20` |
 | Port 3000 or 3001 already in use | Stop the other process: `npx kill-port 3000 3001` |

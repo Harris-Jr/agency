@@ -348,9 +348,9 @@ const pages = [
     title: 'Home',
     slug: 'home',
     meta: {
-      title: 'Mosi Digital: websites, software, POS, ERP and AI for growing businesses',
+      title: 'Mosi Digital: Websites, Software, POS, ERP & AI Automation',
       description:
-        'We design and build websites, custom software, POS systems, ERP and AI automation for businesses everywhere.',
+        'Mosi Digital designs and builds websites, custom software, POS systems with tax e-invoicing, ERP and WhatsApp/AI automation for growing businesses.',
     },
     layout: [
       {
@@ -423,9 +423,9 @@ const pages = [
     title: 'Services',
     slug: 'services',
     meta: {
-      title: 'Services',
+      title: 'Web, Software, POS, ERP & AI Services',
       description:
-        'Websites, custom software, POS systems, ERP, AI automation, payments and data protection for businesses.',
+        'Seven services under one roof: websites and web apps, custom software and SaaS, POS with e-invoicing, ERP, AI and WhatsApp automation, payments and data protection.',
     },
     layout: [
       {
@@ -454,8 +454,9 @@ const pages = [
     title: 'Templates',
     slug: 'templates',
     meta: {
-      title: 'Website templates',
-      description: 'Ready-made websites for every kind of business.',
+      title: 'Ready-Made Website Templates',
+      description:
+        'Fixed-price website templates for lodges, churches, schools, salons, restaurants and pharmacies, each with a simple login so you can update the content yourself.',
     },
     layout: [
       {
@@ -473,7 +474,11 @@ const pages = [
   {
     title: 'Work',
     slug: 'work',
-    meta: { title: 'Work', description: 'Projects and concepts from our studio.' },
+    meta: {
+      title: 'Work: POS, WhatsApp Bot & Website Concepts',
+      description:
+        'Concept projects showing how we approach an e-invoicing POS for a pharmacy chain, WhatsApp ordering for a restaurant and a booking website for a safari lodge.',
+    },
     layout: [
       {
         blockType: 'pageHeader',
@@ -491,9 +496,9 @@ const pages = [
     title: 'About',
     slug: 'about',
     meta: {
-      title: 'About us',
+      title: 'About Us: A Digital Studio in Lusaka, Zambia',
       description:
-        'A digital-first studio turning ambitious ideas into meaningful digital experiences.',
+        'Who we are: a digital studio in Lusaka, Zambia that designs, builds and automates websites, software and business systems for companies of every size.',
     },
     layout: [
       {
@@ -565,6 +570,27 @@ const pages = [
           },
         ],
       },
+      {
+        // Plain facts about the business, written so people, search engines and AI assistants
+        // can tell exactly who we are, what we do, who we serve and where we are.
+        blockType: 'richText',
+        theme: 'light',
+        content: doc(
+          h2('Mosi Digital at a glance'),
+          para(
+            'Mosi Digital is a digital studio based in Lusaka, Zambia. We design, build and automate technology for businesses of every size, in Zambia and beyond.',
+          ),
+          para(
+            'What we do: websites and web apps, custom software and SaaS platforms, point-of-sale (POS) systems with tax e-invoicing, ERP systems, AI and WhatsApp automation, payment integrations and data protection.',
+          ),
+          para(
+            'Who we work with: shops, pharmacies, restaurants, lodges, schools, churches and growing companies that want to sell more, stay compliant and serve their customers better.',
+          ),
+          para(
+            'How we work: four steps (discover, design, develop and deliver), and every website comes with a login so your team can update it without calling us.',
+          ),
+        ),
+      },
       ctaBlock,
     ],
   },
@@ -572,8 +598,9 @@ const pages = [
     title: 'FAQ',
     slug: 'faq',
     meta: {
-      title: 'FAQ',
-      description: 'Answers about pricing, timelines, e-invoicing, payments and hosting.',
+      title: 'FAQ: Pricing, Timelines, E-invoicing & Hosting',
+      description:
+        'Straight answers on what a website costs, how long projects take, POS systems ready for ZRA Smart Invoice, mobile money payments, hosting and support.',
     },
     layout: [
       {
@@ -592,8 +619,9 @@ const pages = [
     title: 'Blog',
     slug: 'blog',
     meta: {
-      title: 'Blog',
-      description: 'Guides on tax compliance, payments, automation and growing a business online.',
+      title: 'Blog: Tax Compliance, Payments & Automation',
+      description:
+        'Plain-language guides on e-invoicing and tax compliance, mobile money and card payments, automation and growing a business online.',
     },
     layout: [
       {
@@ -616,8 +644,9 @@ const pages = [
     title: 'Contact',
     slug: 'contact',
     meta: {
-      title: 'Start a project',
-      description: 'Tell us about your idea and we will get back to you within one working day.',
+      title: 'Contact Us: Start a Project',
+      description:
+        'Tell us about your website, software, POS, ERP or automation idea and we will get back to you within one working day.',
     },
     layout: [
       {
@@ -728,22 +757,27 @@ export async function seed(payload: Payload) {
     data: {
       title: 'What ZRA Smart Invoice means for your shop',
       slug: 'zra-smart-invoice-for-your-shop',
+      publishedDate: new Date().toISOString(),
       category: 'tax-compliance',
       excerpt:
         'A plain-language guide to Smart Invoice, who it affects and how a connected POS keeps you compliant.',
       content: doc(
         para(
-          'Smart Invoice is the Zambia Revenue Authority system that gives every invoice and receipt a unique number and QR code, so both you and ZRA can verify the sale.',
+          'Smart Invoice is the Zambia Revenue Authority (ZRA) electronic invoicing system. Each invoice or receipt is sent to ZRA as it is issued, validated, and given a unique identifier and QR code, so both you and ZRA can verify the sale. It replaced the older Electronic Fiscal Devices (EFDs).',
+        ),
+        h2('Who has to use it?'),
+        para(
+          'All VAT-registered businesses in Zambia have had to issue invoices through Smart Invoice since July 2024. Check the current rules for your business with ZRA or your tax adviser.',
         ),
         h2('Why it matters for your customers'),
         para(
-          'Business customers can only claim input VAT on invoices issued through Smart Invoice. A compliant receipt is now part of good customer service.',
+          'Since 1 January 2025, business customers can only claim input VAT on invoices issued through Smart Invoice (VAT (Amendment) Act No. 23 of 2024). A compliant receipt is now part of good customer service.',
         ),
         h2('How a connected POS helps'),
         para(
           'A POS that talks to Smart Invoice issues the fiscal receipt automatically at the till, so your staff do not need a second system and your records stay complete.',
         ),
-        para('This article is a starter post. Edit or delete it in the admin under Blog posts.'),
+        para('Source: Zambia Revenue Authority, www.zra.org.zm. This article is general information, not tax advice.'),
       ),
       _status: 'published',
     } as any,

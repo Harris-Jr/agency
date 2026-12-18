@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { gsap, prefersReducedMotion } from '@/lib/gsap'
+import { safeHref } from '@/lib/safeHref'
 
 const fmt = (n: number, decimals = 0) =>
   n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
@@ -421,10 +422,12 @@ type Tpl = {
 export function TemplateStore({
   items,
   currency,
+  cardHeading = 'h3',
   labels,
 }: {
   items: Tpl[]
   currency: string
+  cardHeading?: 'h2' | 'h3'
   labels: {
     all: string
     count: string
@@ -434,6 +437,7 @@ export function TemplateStore({
     buyHref: string
   }
 }) {
+  const CardH = cardHeading
   const cats = [labels.all, ...Array.from(new Set(items.map((t) => t.category)))]
   const [cat, setCat] = useState(labels.all)
   const grid = useRef<HTMLDivElement>(null)
@@ -488,7 +492,7 @@ export function TemplateStore({
                 {fmt(t.price)}
               </span>
             </div>
-            <h3>{t.name}</h3>
+            <CardH>{t.name}</CardH>
             {t.description && <p className="muted small">{t.description}</p>}
             <div className={`tpl-cover cover-${t.style ?? 'lilac'}`}>
               {t.badge && <span className="badge">{t.badge}</span>}
@@ -500,7 +504,7 @@ export function TemplateStore({
             </div>
             <div className="tpl-actions">
               {t.previewUrl ? (
-                <a className="btn btn-ghost" href={t.previewUrl} target="_blank" rel="noreferrer">
+                <a className="btn btn-ghost" href={safeHref(t.previewUrl) ?? '#'} target="_blank" rel="noreferrer">
                   {labels.preview}
                 </a>
               ) : (

@@ -1,21 +1,45 @@
 import type { Metadata } from 'next'
-import { notFound, redirect } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { RenderBlocks } from '@/components/blocks'
-import { getPageBySlug } from '@/lib/data'
+import { getPageBySlug, getSettings } from '@/lib/data'
+import { JsonLd, pageGraph, pageMetadata, pageTypeFor } from '@/lib/seo'
 
 type Props = { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
-  const page = await getPageBySlug(slug)
+  const [page, s] = await Promise.all([getPageBySlug(slug), getSettings()])
   if (!page) return {}
-  return { title: page.meta?.title || page.title, description: page.meta?.description ?? undefined }
+  return pageMetadata({
+    title: page.meta?.title || page.title,
+    description: page.meta?.description,
+    path: `/${slug}`,
+    siteName: s.siteName,
+  })
 }
 
 export default async function Page({ params }: Props) {
   const { slug } = await params
-  if (slug === 'home') redirect('/')
-  const page = await getPageBySlug(slug)
+  // "/home" would duplicate the front page: send it (and its ranking signals) to "/".
+  if (slug === 'home') permanentRedirect('/')
+  const [page, s] = await Promise.all([getPageBySlug(slug), getSettings()])
   if (!page) notFound()
-  return <RenderBlocks blocks={page.layout} />
+  return (
+    <>
+      <JsonLd
+        data={pageGraph({
+          path: `/${slug}`,
+          title: page.meta?.title || page.title,
+          description: page.meta?.description,
+          type: pageTypeFor(slug),
+          crumbs: [
+            { name: s.siteName, path: '/' },
+            { name: page.title, path: `/${slug}` },
+          ],
+          modified: page.updatedAt,
+        })}
+      />
+      <RenderBlocks blocks={page.layout} />
+    </>
+  )
 }

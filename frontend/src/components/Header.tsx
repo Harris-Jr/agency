@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { safeHref } from '@/lib/safeHref'
 
 type NavItem = { label: string; href: string }
 
@@ -71,13 +72,13 @@ export function Header({
         </Link>
         <nav className="nav" aria-label={menuLabel}>
           {nav.map((n) => (
-            <Link key={n.href} href={n.href} className={isActive(n.href) ? 'is-active' : ''}>
+            <Link key={n.href} href={safeHref(n.href) ?? '#'} className={isActive(n.href) ? 'is-active' : ''}>
               {n.label}
             </Link>
           ))}
         </nav>
         {ctaLabel && ctaHref && (
-          <Link href={ctaHref} className="btn btn-nav">
+          <Link href={safeHref(ctaHref) ?? '#'} className="btn btn-nav">
             <span>{ctaLabel}</span>{' '}
             <span className="btn-arrow" aria-hidden="true">
               ↗
@@ -97,12 +98,12 @@ export function Header({
       </div>
       <div className="mobile-menu">
         {nav.map((n) => (
-          <Link key={n.href} href={n.href} className={isActive(n.href) ? 'is-active' : ''}>
+          <Link key={n.href} href={safeHref(n.href) ?? '#'} className={isActive(n.href) ? 'is-active' : ''}>
             {n.label}
           </Link>
         ))}
         {ctaLabel && ctaHref && (
-          <Link href={ctaHref} className="btn btn-accent">
+          <Link href={safeHref(ctaHref) ?? '#'} className="btn btn-accent">
             {ctaLabel} ↗
           </Link>
         )}

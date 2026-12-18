@@ -1,4 +1,3 @@
-import '@/env'
 import type { Config, Page, Setting } from '@agency/shared/types'
 import { draftMode } from 'next/headers'
 import { cache } from 'react'
@@ -14,6 +13,9 @@ export type BlockOf<T extends LayoutBlock['blockType']> = Extract<LayoutBlock, {
 
 type Collections = Config['collections']
 type Slug = keyof Collections
+
+/** Cache label for everything read from the CMS. */
+export const CMS_CACHE_TAG = 'cms'
 
 /** Where the backend runs (admin + API). */
 export const cmsURL = (process.env.CMS_URL || 'http://localhost:3001').replace(/\/$/, '')
@@ -43,8 +45,11 @@ async function request<T>(path: string, params: Record<string, unknown> = {}, dr
   }
   if (draft) qs.append('draft', 'true')
   const query = qs.toString()
+  // Published content is cached (fast pages, little load on the CMS). The CMS clears the cache the moment
+  // something is published (see backend/src/revalidate.ts), and the 10-minute limit is only a safety net.
+  // Drafts (previews) are never cached.
   const res = await fetch(`${cmsURL}/api/${path}${query ? `?${query}` : ''}`, {
-    cache: 'no-store',
+    ...(draft ? { cache: 'no-store' as const } : { next: { revalidate: 600, tags: [CMS_CACHE_TAG] } }),
     headers: draft ? secretHeader() : {},
   })
   if (!res.ok) {

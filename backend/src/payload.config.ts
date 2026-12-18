@@ -2,7 +2,7 @@ import './env' // loads the project's .env first
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
-import { buildConfig } from 'payload'
+import { buildConfig, type CollectionConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
@@ -15,9 +15,19 @@ import { Settings } from './globals/Settings'
 import { migrations } from './migrations'
 import { seed } from './seed'
 import { cmsURL, frontendURL } from './previewUrl'
+import { afterChangeRefresh, afterDeleteRefresh, globalAfterChangeRefresh } from './revalidate'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+
+const withRefresh = (c: CollectionConfig): CollectionConfig => ({
+  ...c,
+  hooks: {
+    ...c.hooks,
+    afterChange: [...(c.hooks?.afterChange ?? []), afterChangeRefresh],
+    afterDelete: [...(c.hooks?.afterDelete ?? []), afterDeleteRefresh],
+  },
+})
 
 export default buildConfig({
   serverURL: cmsURL,
@@ -42,21 +52,21 @@ export default buildConfig({
       ],
     },
   },
-  collections: [
-    Pages,
-    Posts,
-    Services,
-    Projects,
-    Faqs,
-    Testimonials,
-    Templates,
-    Inquiries,
-    Media,
-    Users,
-  ],
-  globals: [Settings],
+  // Public content refreshes the website's cache when it changes (enquiries and users are private).
+  collections: [Pages, Posts, Services, Projects, Faqs, Testimonials, Templates, Media].map(withRefresh).concat([Inquiries, Users]),
+  globals: [Settings].map((g) => ({
+    ...g,
+    hooks: { ...g.hooks, afterChange: [...(g.hooks?.afterChange ?? []), globalAfterChangeRefresh] },
+  })),
   editor: lexicalEditor(),
-  secret: process.env.PAYLOAD_SECRET || '',
+  // env.ts refuses to start without a strong PAYLOAD_SECRET, so this is never empty.
+  secret: process.env.PAYLOAD_SECRET as string,
+  // Largest file an editor can upload (10 MB). Bigger requests are rejected before they are stored.
+  upload: { limits: { fileSize: 10 * 1024 * 1024 } },
+  // Nothing uses the GraphQL API (the admin and the website use REST), so it is switched off.
+  graphQL: { disable: true },
+  // Wrong passwords and refused requests are normal: log them as one line, not a full stack trace.
+  loggingLevels: { AuthenticationError: 'info', LockedAuth: 'warn', Forbidden: 'info' },
   // Types are shared with the website through ../shared
   typescript: { outputFile: path.resolve(dirname, '../../shared/payload-types.ts') },
   db: postgresAdapter({

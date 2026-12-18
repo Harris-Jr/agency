@@ -74,8 +74,8 @@ export interface Config {
     faqs: Faq;
     testimonials: Testimonial;
     templates: Template;
-    inquiries: Inquiry;
     media: Media;
+    inquiries: Inquiry;
     users: User;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -91,8 +91,8 @@ export interface Config {
     faqs: FaqsSelect<false> | FaqsSelect<true>;
     testimonials: TestimonialsSelect<false> | TestimonialsSelect<true>;
     templates: TemplatesSelect<false> | TemplatesSelect<true>;
-    inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -989,12 +989,12 @@ export interface PayloadLockedDocument {
         value: number | Template;
       } | null)
     | ({
-        relationTo: 'inquiries';
-        value: number | Inquiry;
-      } | null)
-    | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'inquiries';
+        value: number | Inquiry;
       } | null)
     | ({
         relationTo: 'users';
@@ -1481,22 +1481,6 @@ export interface TemplatesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "inquiries_select".
- */
-export interface InquiriesSelect<T extends boolean = true> {
-  status?: T;
-  name?: T;
-  email?: T;
-  phone?: T;
-  company?: T;
-  projectType?: T;
-  budget?: T;
-  message?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
@@ -1536,6 +1520,22 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "inquiries_select".
+ */
+export interface InquiriesSelect<T extends boolean = true> {
+  status?: T;
+  name?: T;
+  email?: T;
+  phone?: T;
+  company?: T;
+  projectType?: T;
+  budget?: T;
+  message?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1740,6 +1740,8 @@ export interface Setting {
   copyright?: string | null;
   blogBackLabel?: string | null;
   blogPath?: string | null;
+  blogRelatedTitle?: string | null;
+  blogUpdatedLabel?: string | null;
   notFoundTitle?: string | null;
   notFoundAccent?: string | null;
   notFoundText?: string | null;
@@ -1863,6 +1865,8 @@ export interface SettingsSelect<T extends boolean = true> {
   copyright?: T;
   blogBackLabel?: T;
   blogPath?: T;
+  blogRelatedTitle?: T;
+  blogUpdatedLabel?: T;
   notFoundTitle?: T;
   notFoundAccent?: T;
   notFoundText?: T;

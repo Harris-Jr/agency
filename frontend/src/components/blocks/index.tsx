@@ -1,11 +1,12 @@
 import { RichText } from '@/components/RichText'
+import { CmsImage } from '@/components/CmsImage'
+import { JsonLd, orgId } from '@/lib/seo'
 import Link from 'next/link'
 import {
   cms,
   cmsURL,
   getServices,
   getSettings,
-  mediaURL,
   type BlockOf,
   type LayoutBlock,
 } from '@/lib/data'
@@ -32,6 +33,7 @@ import {
   icon,
   splitWords,
 } from '../ui'
+import { safeHref } from '@/lib/safeHref'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -132,7 +134,7 @@ function Stats({ block }: { block: BlockOf<'stats'> }) {
   return (
     <Section theme={block.theme} edges={edgesOf(block)} className="stats">
       <div className="center">
-        <Heading
+        <Heading as={headingAs(block)}
           eyebrow={block.eyebrow}
           title={block.title}
           accent={block.accent}
@@ -154,9 +156,29 @@ async function ServicesList({ block }: { block: BlockOf<'servicesList'> }) {
   let services = await getServices()
   if (block.onlyFeatured) services = services.filter((s) => s.featured)
   const rows = block.layout === 'rows'
+  // Card titles sit under the section heading (h3), or directly under the page H1 when there is none (h2).
+  const CardH = block.title || block.accent ? 'h3' : 'h2'
   return (
     <Section theme={block.theme} edges={edgesOf(block)} className="services">
-      <Heading
+      <JsonLd
+        data={{
+          '@type': 'ItemList',
+          name: [block.title, block.accent].filter(Boolean).join(' ') || 'Services',
+          itemListElement: services.map((sv, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            item: {
+              '@type': 'Service',
+              name: sv.title,
+              serviceType: sv.title,
+              description: sv.summary,
+              provider: { '@id': orgId },
+              ...(sv.tags?.length ? { keywords: sv.tags.map((t) => t.label).join(', ') } : {}),
+            },
+          })),
+        }}
+      />
+      <Heading as={headingAs(block)}
         eyebrow={block.eyebrow}
         title={block.title}
         accent={block.accent}
@@ -170,7 +192,7 @@ async function ServicesList({ block }: { block: BlockOf<'servicesList'> }) {
               <span className="num">{pad(i + 1)}</span>
               <div>
                 {s.eyebrow && <span className="eyebrow-plain">{s.eyebrow}</span>}
-                <h3>{s.title}</h3>
+                <CardH>{s.title}</CardH>
                 <p className="muted">{s.summary}</p>
                 <ul className="tags">
                   {(s.tags ?? []).map((t) => (
@@ -194,7 +216,7 @@ async function ServicesList({ block }: { block: BlockOf<'servicesList'> }) {
                   {icon(s.icon)}
                 </span>
               </div>
-              <h3>{s.title}</h3>
+              <CardH>{s.title}</CardH>
               <p className="muted small">{s.summary}</p>
               <ul className="tags">
                 {(s.tags ?? []).slice(0, 3).map((t) => (
@@ -214,15 +236,17 @@ function Dashboard({ block }: { block: BlockOf<'dashboard'> }) {
   const tabs = block.tabs ?? []
   return (
     <Section theme={block.theme} edges={edgesOf(block)} className="dash-section">
-      <Heading
+      <Heading as={headingAs(block)}
         eyebrow={block.eyebrow}
         title={block.title}
         accent={block.accent}
         intro={block.intro}
         align="center"
       />
-      <div className="dash-stage">
-        <div className="dash-zoom" data-zoom>
+      {/* An illustration with made-up figures: described as one image to screen readers, and marked
+          data-nosnippet so search engines and AI answers don't quote the demo numbers as facts. */}
+      <div className="dash-stage" role="img" aria-label={block.intro || [block.title, block.accent].filter(Boolean).join(' ')} data-nosnippet>
+        <div className="dash-zoom" data-zoom aria-hidden="true">
           <InView className="dash glass glass-dark">
             {(tabs.length > 0 || block.filterLabel) && (
               <div className="dash-tabs">
@@ -293,7 +317,7 @@ function Process({ block }: { block: BlockOf<'process'> }) {
   return (
     <Section theme={block.theme} edges={edgesOf(block)} className="process-section">
       <div className="split-head">
-        <Heading eyebrow={block.eyebrow} title={block.title} accent={block.accent} size="xl" />
+        <Heading as={headingAs(block)} eyebrow={block.eyebrow} title={block.title} accent={block.accent} size="xl" />
         {block.intro && (
           <p className="lead side" data-reveal>
             {block.intro}
@@ -325,7 +349,7 @@ function Features({ block }: { block: BlockOf<'features'> }) {
   return (
     <Section theme={block.theme} edges={edgesOf(block)} className="features">
       <div className="split-head">
-        <Heading eyebrow={block.eyebrow} title={block.title} accent={block.accent} />
+        <Heading as={headingAs(block)} eyebrow={block.eyebrow} title={block.title} accent={block.accent} />
         {block.intro && (
           <p className="lead side" data-reveal>
             {block.intro}
@@ -355,15 +379,37 @@ async function TemplatesStoreBlock({ block }: { block: BlockOf<'templatesStore'>
   const settings = await getSettings()
   const { docs } = await payload.find({ collection: 'templates', sort: 'order', limit: 100 })
   const l = block.labels
+  const isoCurrency = ({ K: 'ZMW', ZMW: 'ZMW', $: 'USD', USD: 'USD' } as Record<string, string>)[(settings.currency ?? '').trim()]
   return (
     <Section theme={block.theme} edges={edgesOf(block)} className="store">
-      <Heading
+      <JsonLd
+        data={{
+          '@type': 'ItemList',
+          name: [block.title, block.accent].filter(Boolean).join(' ') || 'Website templates',
+          itemListElement: docs.map((t, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            item: {
+              '@type': 'Product',
+              name: t.name,
+              description: t.description ?? undefined,
+              category: t.category,
+              brand: { '@id': orgId },
+              ...(isoCurrency && typeof t.price === 'number'
+                ? { offers: { '@type': 'Offer', price: t.price, priceCurrency: isoCurrency, availability: 'https://schema.org/InStock' } }
+                : {}),
+            },
+          })),
+        }}
+      />
+      <Heading as={headingAs(block)}
         eyebrow={block.eyebrow}
         title={block.title}
         accent={block.accent}
         intro={block.intro}
       />
       <TemplateStore
+        cardHeading={block.title || block.accent ? 'h3' : 'h2'}
         items={docs}
         currency={settings.currency ?? ''}
         labels={{
@@ -387,9 +433,10 @@ async function ProjectsGrid({ block }: { block: BlockOf<'projectsGrid'> }) {
     limit: block.limit ?? 6,
     depth: 1,
   })
+  const CardH = block.title || block.accent ? 'h3' : 'h2'
   return (
     <Section theme={block.theme} edges={edgesOf(block)} className="projects">
-      <Heading
+      <Heading as={headingAs(block)}
         eyebrow={block.eyebrow}
         title={block.title}
         accent={block.accent}
@@ -402,8 +449,7 @@ async function ProjectsGrid({ block }: { block: BlockOf<'projectsGrid'> }) {
             <>
               <div className={`project-cover cover-${p.style ?? 'lilac'}`}>
                 {img?.url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={mediaURL(img.sizes?.card?.url || img.url) ?? ''} alt={img.alt} loading="lazy" />
+                  <CmsImage media={img} sizes="(max-width: 760px) 100vw, 33vw" />
                 ) : (
                   <span className="project-cover-title">{p.category}</span>
                 )}
@@ -415,7 +461,7 @@ async function ProjectsGrid({ block }: { block: BlockOf<'projectsGrid'> }) {
                 <span className="eyebrow-plain">
                   {[p.category, p.year].filter(Boolean).join(' · ')}
                 </span>
-                <h3>{p.title}</h3>
+                <CardH>{p.title}</CardH>
                 {p.summary && <p className="muted small">{p.summary}</p>}
                 <ul className="tags">
                   {(p.highlights ?? []).map((h) => (
@@ -426,7 +472,7 @@ async function ProjectsGrid({ block }: { block: BlockOf<'projectsGrid'> }) {
             </>
           )
           return p.link ? (
-            <a key={p.id} href={p.link} className="project glass" target="_blank" rel="noreferrer">
+            <a key={p.id} href={safeHref(p.link) ?? '#'} className="project glass" target="_blank" rel="noreferrer">
               {body}
             </a>
           ) : (
@@ -446,7 +492,7 @@ async function Testimonials({ block }: { block: BlockOf<'testimonials'> }) {
   return (
     <Section theme={block.theme} edges={edgesOf(block)} className="stats testimonials">
       <div className="center">
-        <Heading
+        <Heading as={headingAs(block)}
           eyebrow={block.eyebrow}
           title={block.title}
           accent={block.accent}
@@ -480,9 +526,20 @@ async function Faq({ block }: { block: BlockOf<'faq'> }) {
   const l = block.labels
   return (
     <Section theme={block.theme} edges={edgesOf(block)} className="faq">
+      {/* The same questions and answers that are shown, for search engines and AI answer tools. */}
+      <JsonLd
+        data={{
+          '@type': 'FAQPage',
+          mainEntity: docs.map((f) => ({
+            '@type': 'Question',
+            name: f.question,
+            acceptedAnswer: { '@type': 'Answer', text: f.answer },
+          })),
+        }}
+      />
       <div className="faq-grid">
         <div className="faq-side">
-          <Heading
+          <Heading as={headingAs(block)}
             eyebrow={block.eyebrow}
             title={block.title}
             accent={block.accent}
@@ -492,7 +549,7 @@ async function Faq({ block }: { block: BlockOf<'faq'> }) {
             <p className="small muted" data-reveal>
               {l?.moreText}{' '}
               {l?.moreLink && l.moreHref && (
-                <Link className="link" href={l.moreHref}>
+                <Link className="link" href={safeHref(l.moreHref) ?? '#'}>
                   {l.moreLink} ↗
                 </Link>
               )}
@@ -604,7 +661,7 @@ function Cta({ block }: { block: BlockOf<'cta'> }) {
     <Section theme={block.theme} edges={edgesOf(block)} className="cta">
       <div className="cta-glow" aria-hidden="true" />
       <div className="cta-inner">
-        <Heading
+        <Heading as={headingAs(block)}
           eyebrow={block.eyebrow}
           title={block.title}
           accent={block.accent}
@@ -633,7 +690,7 @@ async function PostsList({ block }: { block: BlockOf<'postsList'> }) {
   const base = settings.blogPath || '/blog'
   return (
     <Section theme={block.theme} edges={edgesOf(block)} className="posts">
-      <Heading
+      <Heading as={headingAs(block)}
         eyebrow={block.eyebrow}
         title={block.title}
         accent={block.accent}
@@ -676,6 +733,12 @@ function RichTextSection({ block }: { block: BlockOf<'richText'> }) {
   )
 }
 
+/**
+ * Every page needs exactly one H1. Pages that start with a hero or page header get it from there;
+ * on any other page the first section's heading is promoted to H1.
+ */
+const headingAs = (b: unknown): 'h1' | 'h2' => ((b as { promoteHeading?: boolean }).promoteHeading ? 'h1' : 'h2')
+
 export async function RenderBlocks({ blocks }: { blocks: LayoutBlock[] | null | undefined }) {
   if (!blocks?.length) return null
   // Drop sections that would render empty, so each section blends with the ones really next to it.
@@ -691,6 +754,7 @@ export async function RenderBlocks({ blocks }: { blocks: LayoutBlock[] | null | 
     visible.push(b)
   }
   const themeOf = (b?: LayoutBlock) => (b as { theme?: string } | undefined)?.theme
+  const hasH1 = visible.some((b) => b.blockType === 'hero' || b.blockType === 'pageHeader')
   return (
     <>
       {visible.map((original, i) => {
@@ -699,6 +763,7 @@ export async function RenderBlocks({ blocks }: { blocks: LayoutBlock[] | null | 
           prevTheme: themeOf(visible[i - 1]),
           nextTheme: themeOf(visible[i + 1]),
           isLast: i === visible.length - 1,
+          promoteHeading: !hasH1 && i === 0,
         } as unknown as LayoutBlock
         const key = block.id ?? i
         switch (block.blockType) {

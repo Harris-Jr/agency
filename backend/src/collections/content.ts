@@ -191,24 +191,24 @@ export const Inquiries: CollectionConfig = {
     {
       type: 'row',
       fields: [
-        { name: 'name', type: 'text', required: true },
+        { name: 'name', type: 'text', required: true, maxLength: 120 },
         { name: 'email', type: 'email', required: true },
       ],
     },
     {
       type: 'row',
       fields: [
-        { name: 'phone', type: 'text' },
-        { name: 'company', type: 'text' },
+        { name: 'phone', type: 'text', maxLength: 40 },
+        { name: 'company', type: 'text', maxLength: 120 },
       ],
     },
     {
       type: 'row',
       fields: [
-        { name: 'projectType', type: 'text' },
-        { name: 'budget', type: 'text' },
+        { name: 'projectType', type: 'text', maxLength: 80 },
+        { name: 'budget', type: 'text', maxLength: 80 },
       ],
     },
-    { name: 'message', type: 'textarea', required: true },
+    { name: 'message', type: 'textarea', required: true, maxLength: 2000 },
   ],
 }

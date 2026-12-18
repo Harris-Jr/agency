@@ -8,7 +8,18 @@ export const Users: CollectionConfig = {
     defaultColumns: ['name', 'email', 'role'],
     group: 'Admin',
   },
-  auth: true,
+  auth: {
+    // Lock an account for 15 minutes after 5 wrong passwords (stops password guessing).
+    maxLoginAttempts: 5,
+    lockTime: 15 * 60 * 1000,
+    // Log out after 8 hours.
+    tokenExpiration: 8 * 60 * 60,
+    cookies: {
+      // Login cookie is HttpOnly (Payload default), HTTPS-only in production, and not sent cross-site.
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'Lax',
+    },
+  },
   access: {
     read: loggedIn,
     create: isAdmin,

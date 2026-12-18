@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { safeHref } from '@/lib/safeHref'
 
 /*
  * Renders rich text written in the CMS editor (Lexical JSON) as HTML.
@@ -64,7 +65,7 @@ function render(nodes: LexicalNode[] | undefined, mediaBase: string): ReactNode[
         const href =
           node.fields?.linkType === 'internal' && node.fields.doc?.value?.slug
             ? `/${node.fields.doc.value.slug}`
-            : (node.fields?.url ?? node.url ?? '#')
+            : (safeHref(node.fields?.url ?? node.url) ?? '#')
         const newTab = node.fields?.newTab ?? node.newTab
         return (
           <a key={i} href={href} {...(newTab ? { target: '_blank', rel: 'noreferrer' } : {})}>
@@ -77,7 +78,7 @@ function render(nodes: LexicalNode[] | undefined, mediaBase: string): ReactNode[
         if (!v?.url) return null
         const src = /^https?:\/\//.test(v.url) ? v.url : `${mediaBase}${v.url}`
         // eslint-disable-next-line @next/next/no-img-element
-        return <img key={i} src={src} alt={v.alt ?? ''} loading="lazy" />
+        return <img key={i} src={src} alt={v.alt ?? ''} loading="lazy" decoding="async" />
       }
       case 'horizontalrule':
         return <hr key={i} />
